@@ -72,7 +72,7 @@ public class UploadService {
             ps.setObject(1, user);
             ps.setObject(2, upload);
             ps.setObject(3, row.date());
-            ps.setString(4, row.description());
+            ps.setString(4, CsvParser.redact(row.description()));
             ps.setString(5, MerchantNormalizer.normalizeMerchant(row.description()));
             ps.setLong(6, row.amountPaise());
             ps.setString(7, row.direction().name());

@@ -79,10 +79,10 @@
               <rules><rule>
                 <element>PACKAGE</element>
                 <includes>
-                  <include>dev/spendlens/ingest</include>
-                  <include>dev/spendlens/categorization</include>
-                  <include>dev/spendlens/insights</include>
-                  <include>dev/spendlens/anomalies</include>
+                  <include>dev.spendlens.ingest</include>
+                  <include>dev.spendlens.categorization</include>
+                  <include>dev.spendlens.insights</include>
+                  <include>dev.spendlens.anomalies</include>
                 </includes>
                 <limits><limit>
                   <counter>LINE</counter><value>COVEREDRATIO</value><minimum>0.80</minimum>

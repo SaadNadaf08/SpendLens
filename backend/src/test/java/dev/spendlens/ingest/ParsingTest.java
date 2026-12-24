@@ -78,6 +78,16 @@ class ParsingTest {
     }
 
     @Test
+    void privacyAndLongMerchant() {
+        String csv = "Date,Description,Dr,Cr\n2025-01-01," + "Z".repeat(2800)
+                + ",10,\n2025-01-02,Account 123456789,0,";
+        var file = new CsvParser().parse(csv);
+        assertThat(file.rejected()).hasSize(2);
+        assertThat(file.rejected().getLast().rawLine()).doesNotContain("123456789");
+        assertThat(CsvParser.redact("A/C123456789")).doesNotContain("123456789");
+    }
+
+    @Test
     void fingerprints() throws Exception {
         var row = fixture("a").rows().getFirst();
         var user = UUID.randomUUID();

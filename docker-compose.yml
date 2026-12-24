@@ -14,5 +14,41 @@ services:
       interval: 3s
       timeout: 3s
       retries: 20
+  backend:
+    build: ./backend
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:18081:18081"
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/spendlens
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:-http://localhost:5173}
+      CATEGORIZER_LLM_ENABLED: ${CATEGORIZER_LLM_ENABLED:-false}
+      CATEGORIZER_LLM_BASEURL: http://ollama:11434
+      CATEGORIZER_LLM_MODEL: ${CATEGORIZER_LLM_MODEL:-llama3.2:1b}
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile_inline: |
+        FROM node:22-alpine
+        WORKDIR /app
+        COPY package*.json ./
+        RUN npm ci
+        COPY . .
+        RUN npm run build
+        CMD ["./node_modules/.bin/vite", "preview", "--host", "0.0.0.0", "--port", "5173"]
+    ports:
+      - "127.0.0.1:5173:5173"
+  ollama:
+    profiles: ["llm"]
+    image: ollama/ollama
+    ports:
+      - "127.0.0.1:11434:11434"
+    volumes:
+      - models:/root/.ollama
 volumes:
+  models:
   data:

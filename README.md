@@ -1,31 +1,122 @@
 # SpendLens
 
-Bank statement analysis with Java 21, Spring Boot and PostgreSQL 16.
+Import a bank statement CSV to review monthly income and spending, correct merchant categories, spot monthly payments and investigate unusual charges. All sample files are synthetic.
 
-With Docker running, run `./mvnw verify` in backend (PowerShell uses `./mvnw.cmd verify`). Testcontainers creates a disposable database.
+## Run with Docker Compose
 
-For local development copy .env.example to .env, set POSTGRES_PASSWORD and export the same value in your shell. Run `docker compose up -d postgres` from the root, then `./mvnw spring-boot:run` in backend. The health route is GET /api/health.
+1. Copy `.env.example` to `.env` in the repository root. Set a private PostgreSQL password and an independent, random JWT secret of at least 32 bytes. Keep this file out of Git. The database password is initialized on first use of the data volume.
+2. Run `docker compose up --build -d`. Subsequent starts can use `docker compose up`. The first build downloads Java, Node, Maven and npm dependencies. Check startup with `docker compose ps` and `docker compose logs backend`.
+3. Open [SpendLens](http://localhost:5173), register and choose [six-months.csv](sample-data/six-months.csv). The dashboard selects the latest statement month. The frontend uses Vite preview for local use.
+4. Run `docker compose down` to stop the stack. The PostgreSQL volume retains data.
 
-Export JWT_SECRET (at least 32 random bytes) before starting the backend. POST JSON with email and password to /api/auth/register or /api/auth/login. Use the returned token as Authorization: Bearer <token> for all other requests. FRONTEND_ORIGIN defaults to http://localhost:5173.
+The UI uses port 5173, the API uses 18081 and PostgreSQL uses 15432 on the host. Ports bind to loopback. CORS allows only FRONTEND_ORIGIN. Tokens expire in one hour.
 
-Statement CSVs use UTF-8 and one record per line. Include a date, description and either debit/credit columns or amount and type. Use double quotes around grouped amounts. Sanitize personal details and account numbers in free text.
+## Architecture
 
-POST /api/uploads accepts a multipart file field named file (text/csv, up to 5 MiB and 20,000 data rows). Try sample-data/six-months.csv, a synthetic January–June 2025 statement with 390 transactions and three intentionally invalid rows. From backend run `java src/test/java/dev/spendlens/SyntheticStatementGenerator.java` to regenerate it.
+```mermaid
+flowchart TD
+  UI[React dashboard] -->|JWT and multipart CSV| API[Spring Security and Web]
+  API --> Parse[CSV parser and validation]
+  Parse -->|Rejected rows| DB[(PostgreSQL 16)]
+  Parse --> Normalize[Normalize merchant and fingerprint]
+  Normalize --> Batch[JDBC batch with conflict ignore]
+  Batch --> DB
+  Batch -->|New rows| Categorize[Overrides, rules, cache, optional model]
+  Categorize -. Normalized merchant only .-> Ollama[Ollama]
+  Categorize --> Detect[Anomaly rules]
+  Detect --> DB
+  API --> Read[Transactions, insights and recurring payments]
+  Read --> DB
+```
 
-Re-uploading a file adds no transactions. **Partially overlapping statements deduplicate reliably only when the bank provides a balance column.** Without a balance, the occurrence number of identical purchases can shift.
+Flyway creates the schema and seeds the fixed categories. Amounts are positive integer paise. Direction distinguishes credits from debits. Balances may be negative. Only the UI formats rupees.
 
-M3 MockMvc ingestion of 20,000 generated rows took 2,439 ms locally with PostgreSQL 16 in Docker and JaCoCo enabled. The test includes parsing and commit and excludes registration and CSV generation.
+## Local development and tests
 
-GET /api/categories returns category IDs and names. GET /api/transactions accepts optional month (YYYY-MM), categoryId, q, page and size.
+Use Java 21, Node 22 and a running Docker engine. Run commands from the specified directory. In Windows PowerShell replace `./mvnw` with `./mvnw.cmd`.
 
-The rules evaluation reads sample-data/labeled-transactions.csv. **Replace or extend these synthetic examples with independently hand-labeled, sanitized rows before quoting any accuracy figure.** Use `./mvnw verify -Daccuracy.threshold=0.70` to set the minimum.
+| Directory | Command | Purpose |
+| --- | --- | --- |
+| Root | `docker compose up -d postgres` | Local database |
+| backend | `./mvnw verify` | Unit tests, MockMvc, disposable PostgreSQL and JaCoCo |
+| backend | `./mvnw spring-boot:run` | API with POSTGRES_PASSWORD and JWT_SECRET exported in the shell |
+| frontend | `npm ci` | Install locked dependencies |
+| frontend | `npm test` | Vitest |
+| frontend | `npm run build` | Type check and build |
+| frontend | `npm run dev` | Development server |
+| backend | `java src/test/java/dev/spendlens/SyntheticStatementGenerator.java` | Regenerate the six-month fixture |
 
-PATCH /api/transactions/{id}/category with {"categoryId":3} remembers a merchant correction. POST /api/uploads/{id}/recategorize retries unmatched merchants.
+The local API reads environment variables from the shell. Compose loads the root .env. Stop the corresponding Compose services before using development servers on the same ports. GitHub Actions runs backend verification and frontend tests and build.
 
-Ollama is optional. Set CATEGORIZER_LLM_ENABLED=true, CATEGORIZER_LLM_BASEURL=http://localhost:11434 and CATEGORIZER_LLM_MODEL=llama3.2:1b with that model available. Only the normalized merchant goes into the fixed prompt. Up to 50 sequential calls can add up to 250 seconds. Run `./mvnw test -Dgroups=llm -DexcludedGroups=none` for the optional live evaluation.
+## Results
 
-Under /api/insights use monthly?from=2025-01&to=2025-06, categories?month=2025-06, top-merchants?month=2025-06&limit=5 and recurring. Spending excludes transfers and investments by default. Add includeTransfers=true to include both.
+| Check | Local result |
+| --- | --- |
+| Maven verification | 67 passed, 0 failed, 0 skipped |
+| Frontend | 3 Vitest tests passed and production build succeeded |
+| Rules only | 195 of 210 synthetic labels correct (92.86%) |
+| 20,000-row ingestion | 4,834 ms in the passing final verification |
+| JaCoCo line coverage | 531/546 overall (97.25%) |
+| Ingestion | 181/185 (97.84%) |
+| Categorization | 108/112 (96.43%) |
+| Anomalies | 82/82 (100%) |
+| Insights | 46/46 (100%) |
 
-GET /api/anomalies shows open flags. POST /api/anomalies/{id}/dismiss moves one to the dismissed=true list. Thresholds compare against earlier calendar dates. Same-day rows lack bank timestamps, so the selected duplicate is determined by upload time then transaction ID.
+A separate run during Docker image extraction and compilation took 12,195 ms and failed the performance assertion. The unchanged test passed after those jobs ended. The margin under five seconds is small on this machine.
 
-Run `npm ci`, `npm test`, `npm run build` and `npm run dev` in frontend. Open http://localhost:5173. The API uses port 18081 and local Postgres uses 15432. The dashboard opens on your latest transaction month.
+The ingestion timer covers a MockMvc multipart request through parsing, JDBC inserts, rules, anomaly detection and commit with JaCoCo and PostgreSQL 16 in Docker. It excludes registration, input generation, application startup and network transfer. The fixed benchmark uses one date, one normalized merchant and 20,000 distinct references with Ollama disabled. It checks the five-second limit on every run. M3 measured 2,439 ms before categorization and anomaly detection.
+
+**Replace or extend [the synthetic labels](sample-data/labeled-transactions.csv) with independently hand-labeled, sanitized data before quoting any accuracy figure.** The rules and examples were developed together. The evaluation prints correct and total counts by category. Run `./mvnw verify -Daccuracy.threshold=0.70` to set the minimum. Each of the four core packages must reach 80% line coverage. Open `backend/target/site/jacoco/index.html` for details.
+
+## Optional Ollama
+
+The default is off. To enable it locally in Compose, run the following from the root.
+
+```sh
+docker compose --profile llm up -d ollama
+docker compose exec ollama ollama pull llama3.2:1b
+```
+
+Set CATEGORIZER_LLM_ENABLED=true in .env and run `docker compose --profile llm up -d`. The backend calls http://ollama:11434 inside Compose. Outside Compose use CATEGORIZER_LLM_BASEURL (default http://localhost:11434) and CATEGORIZER_LLM_MODEL (default llama3.2:1b). For the optional real-model evaluation from backend run `./mvnw test -Dgroups=llm -DexcludedGroups=none` with Ollama listening on localhost.
+
+On this CPU-only machine, the optional evaluation also scored 195/210. Model requests exceeded five seconds, so the result reflects fallback and does not demonstrate a contribution from the model. A simulated valid HTTP prediction passed in the default suite. Enabled uploads completed during both missing-model errors and timeouts.
+
+User corrections take priority over whole-word rules, then cached predictions, then new calls. The only statement field in the prompt is the normalized merchant. A timeout or invalid response leaves the merchant Uncategorized. Calls are sequential with a five-second timeout and a 50-merchant limit per upload, so a slow model can add up to 250 seconds. Retry unmatched rows with the recategorize endpoint. To disable, set the flag to false and recreate the backend. Existing cached results remain available.
+
+## API guide
+
+POST JSON with email and password to `/api/auth/register` or `/api/auth/login`. Send `Authorization: Bearer <token>` on every other request, including `GET /api/health`. All paths below start with `/api`.
+
+| Method | Path |
+| --- | --- |
+| POST | `/uploads` with multipart field `file` of type `text/csv` |
+| GET | `/uploads`, `/uploads/{id}`, `/categories` |
+| POST | `/uploads/{id}/recategorize` |
+| GET | `/transactions?month=2025-06&categoryId=3&q=uber&page=0&size=25` |
+| PATCH | `/transactions/{id}/category` with `{"categoryId":3}` |
+| GET | `/insights/monthly?from=2025-01&to=2025-06`, `/insights/categories?month=2025-06` |
+| GET | `/insights/top-merchants?month=2025-06&limit=5`, `/insights/recurring` |
+| GET | `/anomalies?dismissed=false` |
+| POST | `/anomalies/{id}/dismiss` |
+
+Spending excludes Transfers and Investments by default. Append `includeTransfers=true` to monthly, category or merchant requests to include both. Recurring payments and flags span the full user history.
+
+## Manual smoke checklist
+
+- [ ] Register with a fresh email and verify login in a new browser session.
+- [ ] Upload six-months.csv. Expect 390 accepted, 0 duplicates and 3 rejected. Expand the reasons for rows 392–394.
+- [ ] Repeat the upload. Expect 0 accepted, 390 duplicates and 3 rejected.
+- [ ] Open June 2025. Check ₹80,000.00 income and ₹32,265.30 spending, the category donut, six monthly bars, top merchants and three recurring payments.
+- [ ] Find the Swiggy duplicate, Uber spike and large New Outlet payment. Dismiss a flag and reload. The initial rent payment may also be flagged.
+- [ ] Search for New Outlet in Transactions, change it to Shopping and check the June dashboard. Confirm a second account has no access.
+- [ ] With Ollama enabled, try a new unknown merchant. Check categorySource in the transactions response. With Ollama unavailable verify the upload still completes.
+
+## Known limitations
+
+Use UTF-8, one CSV record per line, at most 5 MiB and 20,000 data rows. Include date, description and separate debit/credit columns or amount and type. Quote grouped amounts. Sanitize sensitive free text before importing. Account columns are ignored and long digit sequences are masked. The first valid date fixes the format.
+
+**Partially overlapping statements deduplicate reliably only when the bank provides a balance column.** Without a balance, the occurrence number of identical purchases can shift. Re-uploading the identical statement preserves the transaction count and adds an upload summary.
+
+Merchant keys use up to three distinct tokens. A correction applies to all past and future rows with the same key for that user. Rules can produce false positives. Thresholds use earlier calendar dates. When timestamps are unavailable, upload time then transaction ID break same-day ties. The six-month example produces one extra rent flag. Very long histories, many distinct merchants and model calls can cost more than the benchmark.
+
+See [SPEC.md](SPEC.md) and [DECISIONS.md](DECISIONS.md) for the full rules and implementation choices.

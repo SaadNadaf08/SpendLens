@@ -12,7 +12,12 @@ public class CsvParser {
     public record Result(List<Row> rows, List<Rejection> rejected) {}
     public static class TooManyRows extends IllegalArgumentException {}
     private static final Pattern SUMMARY = Pattern.compile("(?i)^(grand total|total[s]?|summary|closing balance|statement summary|end of statement)\\b.*");
+    private static final Pattern LONG_NUMBER = Pattern.compile("\\d{6,}");
     private static final Pattern ACCOUNT = Pattern.compile("(?i).*(account|a/c|acct|acc\\s*no).*");
+
+    static String redact(String text) {
+        return LONG_NUMBER.matcher(text).replaceAll("[redacted]");
+    }
 
     public Result parse(String content) {
         var dates = new StatementDates();
@@ -40,7 +45,7 @@ public class CsvParser {
                 if (values.size() != header.names.size()) throw new IllegalArgumentException("Wrong column count");
                 rows.add(header.read(values, dates));
             } catch (IllegalArgumentException e) {
-                String raw = line.contains("\0") || header.sensitive || values.size() != header.names.size() ? "[redacted]" : line;
+                String raw = line.contains("\0") || header.sensitive || values.size() != header.names.size() ? "[redacted]" : redact(line);
                 rejected.add(new Rejection(number, raw, e.getMessage()));
             }
             if (rows.size() + rejected.size() > 20000) throw new TooManyRows();
@@ -102,6 +107,9 @@ public class CsvParser {
             String text = values.get(description);
             if (text.isEmpty() || text.contains("\0"))
                 throw new IllegalArgumentException("Invalid description");
+            if (text.length() > 600 && MerchantNormalizer.normalizeMerchant(text)
+                    .getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 2400)
+                throw new IllegalArgumentException("Merchant exceeds database index size");
             Direction direction;
             long paise;
             if (debit >= 0 && credit >= 0) {

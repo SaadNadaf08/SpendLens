@@ -5,7 +5,7 @@ import java.util.regex.Pattern;
 
 public final class MerchantNormalizer {
     private static final Pattern NOISE = Pattern.compile(
-            "\\b(?:\\d{6,}|\\d*[X*]{2,}\\d+|\\d+[X*]{2,})\\b|@[A-Z0-9.]+");
+            "\\d{6,}|\\b(?:\\d*[X*]{2,}\\d+|\\d+[X*]{2,})\\b|@[A-Z0-9.]+");
     private static final Pattern SPLIT = Pattern.compile("[^\\p{L}\\p{N}]+");
     private static final Set<String> CHANNELS = Set.of("UPI","IMPS","NEFT","RTGS","POS","ACH","ATM");
 

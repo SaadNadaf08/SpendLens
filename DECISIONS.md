@@ -54,3 +54,10 @@
 - Use host ports 15432 and 18081 because the default PostgreSQL and HTTP ports were unavailable on the development machine.
 - Keep the JWT in session storage. Default the dashboard to the most recent transaction month so historical uploads are visible. Use a file picker and native expandable details.
 - Use React server rendering for Vitest markup assertions and React Testing Library act for the API interaction without adding a DOM emulator.
+
+## M9
+
+- Use a multi-stage backend Dockerfile and an inline Compose build with Vite preview to keep the stack local and avoid a separate web server dependency. Use LF for the Maven wrapper inside Linux images.
+- The Compose Ollama profile exposes the model API on loopback for the opt-in evaluation. Loading the model stays optional so default startup needs no model download.
+- Mask digit runs of six or more in persisted descriptions and rejected lines. Compute fingerprints before masking so different bank references remain distinguishable. Reject unusually long normalized keys that exceed the safe PostgreSQL index budget.
+- Configure JaCoCo using dotted package names. Temporarily raising the threshold to 100% proved the gate fails for partially covered packages.

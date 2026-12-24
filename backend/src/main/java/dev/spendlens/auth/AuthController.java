@@ -23,6 +23,11 @@ class AuthController {
     }
 
     record Credentials(@NotBlank @Email String email, @NotBlank String password) {
+        @AssertTrue(message="Password exceeds 72 bytes")
+        public boolean isWithinLimit() {
+            return password == null || password.getBytes(java.nio.charset.StandardCharsets.UTF_8).length <= 72;
+        }
+
         String address() {
             return email.toLowerCase(Locale.ROOT);
         }
@@ -31,8 +36,6 @@ class AuthController {
 
     @PostMapping("/register")
     Session register(@Valid @RequestBody Credentials data) {
-        if (data.password().getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72)
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Password exceeds 72 bytes");
         UUID id = UUID.randomUUID();
         int count = db.update("insert into users(id,email,password_hash) values(?,?,?) on conflict do nothing",
                 id, data.address(), passwords.encode(data.password()));
