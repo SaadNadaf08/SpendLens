@@ -12,3 +12,10 @@
 
 - Use JDK HMAC with a fixed HS256 header to avoid extra JWT dependencies. The subject is the user UUID. Tests generate an ephemeral key.
 - Normalize email case for login. Limit registration passwords to 72 UTF-8 bytes for BCrypt.
+
+## M2
+
+- Read UTF-8 CSV with one physical line per row so malformed quotes cannot consume subsequent rows. Redact rejected lines with account columns or uncertain structure for privacy.
+- The first valid date fixes the format. Slash dates are day-first and two-digit years mean 2000–2099.
+- Direction columns take priority over signs. Zero can be a balance or an unused debit/credit field.
+- Keep full descriptions with case and whitespace normalized in fingerprints to retain reference differences. Merchant keys collapse repeated words as in the Zomato example.

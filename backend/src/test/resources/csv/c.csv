@@ -1,0 +1,7 @@
+Bank statement
+Account,123456789
+transaction date,remarks,dr,cr,Account Number
+05 Mar 2026,POS A,25,,12345678
+06 Mar 2026,POS B,10,20,12345678
+Total,25,0
+Closing balance,0
