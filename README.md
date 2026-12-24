@@ -15,3 +15,7 @@ POST /api/uploads accepts a multipart file field named file (text/csv, up to 5 M
 Re-uploading a file adds no transactions. **Partially overlapping statements deduplicate reliably only when the bank provides a balance column.** Without a balance, the occurrence number of identical purchases can shift.
 
 M3 MockMvc ingestion of 20,000 generated rows took 2,439 ms locally with PostgreSQL 16 in Docker and JaCoCo enabled. The test includes parsing and commit and excludes registration and CSV generation.
+
+GET /api/categories returns category IDs and names. GET /api/transactions accepts optional month (YYYY-MM), categoryId, q, page and size.
+
+The rules evaluation reads sample-data/labeled-transactions.csv. **Replace or extend these synthetic examples with independently hand-labeled, sanitized rows before quoting any accuracy figure.** Use `./mvnw verify -Daccuracy.threshold=0.70` to set the minimum.

@@ -1,6 +1,7 @@
 package dev.spendlens.ingest;
 
 import dev.spendlens.auth.CurrentUser;
+import dev.spendlens.categorization.CategorizationService;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -14,7 +15,10 @@ import static org.springframework.http.HttpStatus.*;
 public class UploadService {
     private final JdbcTemplate db;
 
-    public UploadService(JdbcTemplate db) {
+    private final CategorizationService categories;
+
+    public UploadService(JdbcTemplate db, CategorizationService categories) {
+        this.categories = categories;
         this.db = db;
     }
 
@@ -47,6 +51,7 @@ public class UploadService {
                 Integer.class, user, upload);
         db.update("update uploads set accepted_count=?,duplicate_count=?,rejected_count=? where id=? and user_id=?",
                 accepted, file.rows().size()-accepted, file.rejected().size(), upload, user);
+        if (accepted > 0) categories.categorize(user, upload);
         return get(upload);
     }
 

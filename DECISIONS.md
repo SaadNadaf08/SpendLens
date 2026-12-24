@@ -25,3 +25,9 @@
 - Interpret 5 MB as 5 MiB and count valid plus rejected data rows. Require text/csv.
 - Enable PostgreSQL batch rewriting and count rows belonging to the upload because rewritten batches may not return individual update counts.
 - Retain each upload summary for audit. Replays never add transactions. Redact long numeric strings in filenames.
+
+## M4
+
+- Seed categories in V2 to keep applied V1 immutable. Reserve 17 for Uncategorized.
+- Match whole keywords in file order with charges first. Classify each new merchant once and group updates by result to keep uploads fast.
+- Return transaction arrays, newest first, with zero-based pages of 25 and case-insensitive description search.

@@ -1,0 +1,211 @@
+description,expectedCategory
+UPI/Swiggy/120000,Food & Dining
+POS Zomato/120001,Food & Dining
+NEFT-Blue Cafe/120002,Food & Dining
+IMPS/Pizza Hut/120003,Food & Dining
+UPI/McDonalds/120004,Food & Dining
+POS Barista/120005,Food & Dining
+NEFT-Chai Point/120006,Food & Dining
+IMPS/Burger King/120007,Food & Dining
+UPI/Spice Restaurant/120008,Food & Dining
+POS Domino Pizza/120009,Food & Dining
+NEFT-Cafe Coffee Day/120010,Food & Dining
+IMPS/Zomato Gold/120011,Food & Dining
+UPI/Swiggy Instamart/120012,Food & Dining
+UPI/BigBasket/120020,Groceries
+POS DMart/120021,Groceries
+NEFT-Blinkit/120022,Groceries
+IMPS/Zepto/120023,Groceries
+UPI/Fresh Grocery/120024,Groceries
+POS More Supermarket/120025,Groceries
+NEFT-Local Groceries/120026,Groceries
+IMPS/City Mart/120027,Groceries
+UPI/Reliance Fresh/120028,Groceries
+POS DMart Ready/120029,Groceries
+NEFT-Zepto Daily/120030,Groceries
+IMPS/Star Supermarket/120031,Groceries
+UPI/Grocery Co/120032,Groceries
+UPI/Ola/120040,Transport
+POS Uber/120041,Transport
+NEFT-Metro Card/120042,Transport
+IMPS/City Bus/120043,Transport
+UPI/Rapido/120044,Transport
+POS Indian Petrol/120045,Transport
+NEFT-Taxi Fare/120046,Transport
+IMPS/Fuel Station/120047,Transport
+UPI/Auto Rickshaw/120048,Transport
+POS Uber India/120049,Transport
+NEFT-Metro Rail/120050,Transport
+IMPS/Ola Cab/120051,Transport
+UPI/Rapido Bike/120052,Transport
+UPI/Amazon Pay/120060,Shopping
+POS Flipkart/120061,Shopping
+NEFT-Myntra/120062,Shopping
+IMPS/Ajio/120063,Shopping
+UPI/Meesho/120064,Shopping
+POS City Mall/120065,Shopping
+NEFT-Shopping Centre/120066,Shopping
+IMPS/Book Store/120067,Shopping
+UPI/Westside/120068,Shopping
+POS Amazon India/120069,Shopping
+NEFT-Myntra Designs/120070,Shopping
+IMPS/Shoe Store/120071,Shopping
+UPI/Flipkart Plus/120072,Shopping
+UPI/Jio/120080,Bills & Utilities
+POS Airtel/120081,Bills & Utilities
+NEFT-Water Bill/120082,Bills & Utilities
+IMPS/Gas Bill/120083,Bills & Utilities
+UPI/BESCOM/120084,Bills & Utilities
+POS Electricity Board/120085,Bills & Utilities
+NEFT-Broadband India/120086,Bills & Utilities
+IMPS/Mobile Recharge/120087,Bills & Utilities
+UPI/Vi Postpaid/120088,Bills & Utilities
+POS Jio Fibre/120089,Bills & Utilities
+NEFT-Airtel Prepaid/120090,Bills & Utilities
+IMPS/Gas Agency/120091,Bills & Utilities
+UPI/Electricity Bill/120092,Bills & Utilities
+UPI/Netflix/120100,Subscriptions
+POS Hotstar/120101,Subscriptions
+NEFT-Spotify/120102,Subscriptions
+IMPS/YouTube Premium/120103,Subscriptions
+UPI/Prime Video/120104,Subscriptions
+POS Audible/120105,Subscriptions
+NEFT-News Subscription/120106,Subscriptions
+IMPS/Music Subscription/120107,Subscriptions
+UPI/Apple One/120108,Subscriptions
+POS Spotify India/120109,Subscriptions
+NEFT-Netflix India/120110,Subscriptions
+IMPS/Subscription Monthly/120111,Subscriptions
+UPI/Hotstar Annual/120112,Subscriptions
+UPI/Rent/120120,Rent
+POS House Rent/120121,Rent
+NEFT-Landlord/120122,Rent
+IMPS/Housing Society/120123,Rent
+UPI/Monthly Rent/120124,Rent
+POS Flat Rent/120125,Rent
+NEFT-Room Rent/120126,Rent
+IMPS/PG Rent/120127,Rent
+UPI/Apartment Lease/120128,Rent
+POS Home Rent/120129,Rent
+NEFT-Office Rent/120130,Rent
+IMPS/Rent March/120131,Rent
+UPI/Landlord April/120132,Rent
+UPI/Hospital/120140,Health
+POS City Clinic/120141,Health
+NEFT-Apollo/120142,Health
+IMPS/Medicines/120143,Health
+UPI/Dental Care/120144,Health
+POS Family Doctor/120145,Health
+NEFT-Health Check/120146,Health
+IMPS/Local Pharmacy/120147,Health
+UPI/Medplus/120148,Health
+POS Apollo Pharmacy/120149,Health
+NEFT-Eye Hospital/120150,Health
+IMPS/Health Insurance/120151,Health
+UPI/Skin Clinic/120152,Health
+UPI/School/120160,Education
+POS College/120161,Education
+NEFT-Tuition/120162,Education
+IMPS/Online Course/120163,Education
+UPI/Udemy/120164,Education
+POS University/120165,Education
+NEFT-Coursera/120166,Education
+IMPS/School Term/120167,Education
+UPI/Byjus/120168,Education
+POS Evening Tuition/120169,Education
+NEFT-Engineering College/120170,Education
+IMPS/University Admission/120171,Education
+UPI/Udemy India/120172,Education
+UPI/PVR/120180,Entertainment
+POS INOX/120181,Entertainment
+NEFT-Movie Tickets/120182,Entertainment
+IMPS/BookMyShow/120183,Entertainment
+UPI/Live Concert/120184,Entertainment
+POS Cinema Hall/120185,Entertainment
+NEFT-Theatre/120186,Entertainment
+IMPS/PVR Cinemas/120187,Entertainment
+UPI/Arcade/120188,Entertainment
+POS Movie Night/120189,Entertainment
+NEFT-INOX Movies/120190,Entertainment
+IMPS/Music Concert/120191,Entertainment
+UPI/City Theatre/120192,Entertainment
+UPI/IRCTC/120200,Travel
+POS Indigo/120201,Travel
+NEFT-AirIndia/120202,Travel
+IMPS/Hotel Taj/120203,Travel
+UPI/Flight Ticket/120204,Travel
+POS MakeMyTrip/120205,Travel
+NEFT-Goibibo/120206,Travel
+IMPS/Railway Ticket/120207,Travel
+UPI/Airbnb/120208,Travel
+POS Indigo Airlines/120209,Travel
+NEFT-Railway Booking/120210,Travel
+IMPS/Hotel Stay/120211,Travel
+UPI/IRCTC Online/120212,Travel
+ATM WDL Mumbai/120220,Cash Withdrawal
+ATM WDL Delhi/120221,Cash Withdrawal
+ATM WDL Pune/120222,Cash Withdrawal
+ATM WDL Goa/120223,Cash Withdrawal
+ATM WDL Chennai/120224,Cash Withdrawal
+ATM WDL Noida/120225,Cash Withdrawal
+ATM WDL Jaipur/120226,Cash Withdrawal
+ATM WDL Surat/120227,Cash Withdrawal
+ATM WDL Nashik/120228,Cash Withdrawal
+Cash Withdrawal/120229,Cash Withdrawal
+Cash Withdrawal Bank/120230,Cash Withdrawal
+ATM Withdrawal Kolkata/120231,Cash Withdrawal
+Withdrawal Branch/120232,Cash Withdrawal
+UPI/Transfer Mom/120240,Transfers
+POS Self Account/120241,Transfers
+NEFT-Bank Transfer/120242,Transfers
+IMPS/Remittance/120243,Transfers
+UPI/Transfer Dad/120244,Transfers
+POS Self Bank/120245,Transfers
+NEFT-Funds Transfer/120246,Transfers
+IMPS/Transfer Friend/120247,Transfers
+UPI/Family Payment/120248,Transfers
+POS Money Transfer/120249,Transfers
+NEFT-Self Savings/120250,Transfers
+IMPS/Remittance Home/120251,Transfers
+UPI/Online Transfer/120252,Transfers
+UPI/Salary/120260,Salary & Income
+POS Payroll/120261,Salary & Income
+NEFT-Income/120262,Salary & Income
+IMPS/Interest/120263,Salary & Income
+UPI/Dividend/120264,Salary & Income
+POS Salary Acme/120265,Salary & Income
+NEFT-Bank Interest/120266,Salary & Income
+IMPS/Monthly Payroll/120267,Salary & Income
+UPI/Bonus/120268,Salary & Income
+POS Consulting Income/120269,Salary & Income
+NEFT-Interest Credit/120270,Salary & Income
+IMPS/Dividend Credit/120271,Salary & Income
+UPI/Salary India/120272,Salary & Income
+UPI/SIP/120280,Investments
+POS Zerodha/120281,Investments
+NEFT-Groww/120282,Investments
+IMPS/Mutual Fund/120283,Investments
+UPI/Investment Plan/120284,Investments
+POS Stocks/120285,Investments
+NEFT-SIP Monthly/120286,Investments
+IMPS/Equity Investment/120287,Investments
+UPI/Demat/120288,Investments
+POS Groww India/120289,Investments
+NEFT-Mutual Funds/120290,Investments
+IMPS/Zerodha Broking/120291,Investments
+UPI/Stocks Purchase/120292,Investments
+UPI/Late Fee/120300,Fees & Charges
+POS Bank Charges/120301,Fees & Charges
+NEFT-Penalty/120302,Fees & Charges
+IMPS/GST/120303,Fees & Charges
+UPI/Card Fee/120304,Fees & Charges
+POS Annual Fee/120305,Fees & Charges
+NEFT-Transfer Charges/120306,Fees & Charges
+IMPS/Service Fee/120307,Fees & Charges
+UPI/Maintenance Levy/120308,Fees & Charges
+POS SMS Charges/120309,Fees & Charges
+NEFT-Bank Penalty/120310,Fees & Charges
+IMPS/Processing Fee/120311,Fees & Charges
+UPI/GST Debit/120312,Fees & Charges
+UPI/Miscellaneous,Uncategorized
+POS Unknown,Uncategorized
