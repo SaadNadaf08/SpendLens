@@ -2,6 +2,10 @@ package dev.spendlens.categorization;
 
 import org.junit.jupiter.api.Test;
 import java.util.*;
+import java.util.concurrent.*;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.ConfigurableApplicationContext;
+import org.springframework.mock.env.MockEnvironment;
 import java.net.InetSocketAddress;
 import com.sun.net.httpserver.HttpServer;
 import static org.assertj.core.api.Assertions.*;
@@ -35,6 +39,35 @@ class PipelineTest {
         assertThat(session.classify("LAST",null).source()).isEqualTo("NONE");
         verify(llm,times(50)).predict(any());
         assertThat(pipeline.new Upload().classify("LAST",null).source()).isEqualTo("LLM");
+    }
+
+    @Test
+    void preloadIsOptInAndUsesAnEmptyMerchant() throws Exception {
+        var event = mock(ApplicationReadyEvent.class);
+        var context = mock(ConfigurableApplicationContext.class);
+        var environment = new MockEnvironment();
+        when(event.getApplicationContext()).thenReturn(context);
+        when(context.getEnvironment()).thenReturn(environment);
+        var requests = new LinkedBlockingQueue<String>();
+        var server = HttpServer.create(new InetSocketAddress("127.0.0.1",0),0);
+        server.createContext("/api/generate", exchange -> {
+            requests.add(new String(exchange.getRequestBody().readAllBytes()));
+            exchange.sendResponseHeaders(200, -1);
+            exchange.close();
+        });
+        server.start();
+        try {
+            var client = new OllamaLlmCategorizer("http://127.0.0.1:"+server.getAddress().getPort(),"model");
+            client.preload(event);
+            assertThat(requests.poll(250,TimeUnit.MILLISECONDS)).isNull();
+            environment.setProperty("categorizer.llm.enabled", "true");
+            client.preload(event);
+            assertThat(requests.poll(5,TimeUnit.SECONDS)).doesNotContain("prompt");
+            assertThat(requests.poll(5,TimeUnit.SECONDS)).contains("model","num_ctx","Merchant: \\n","\"num_predict\":1");
+            new OllamaLlmCategorizer("invalid url","model").preload(event);
+        } finally {
+            server.stop(0);
+        }
     }
 
     @Test

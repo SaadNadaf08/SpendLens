@@ -61,3 +61,10 @@
 - The Compose Ollama profile exposes the model API on loopback for the opt-in evaluation. Loading the model stays optional so default startup needs no model download.
 - Mask digit runs of six or more in persisted descriptions and rejected lines. Compute fingerprints before masking so different bank references remain distinguishable. Reject unusually long normalized keys that exceed the safe PostgreSQL index budget.
 - Configure JaCoCo using dotted package names. Temporarily raising the threshold to 100% proved the gate fails for partially covered packages.
+
+## Qwen follow-up
+
+- Use qwen2.5:0.5b for the optional model because the previous 1B model timed out on this CPU. Keep model calls disabled by default and retain the five-second request deadline.
+- Restrict output with a JSON schema and use two CPU threads, a 512-token context, 32 output tokens and zero temperature. Three illustrative merchants outside the labeled fixture guide the response. The confidence is model output, not a calibrated probability.
+- Load weights asynchronously without input before warming the prompt because cancelling a cold request also cancels model loading. Allow up to three minutes for this startup-only load. Warm the fixed prompt only when enabled, with an empty merchant and one discarded token. Keep the model loaded for 30 minutes to reduce repeat startup costs. Warm-up failure is harmless.
+- Report usable prediction counts and timing in the opt-in evaluation. Require a real prediction because the previous rules-only fallback could pass the accuracy threshold by itself.

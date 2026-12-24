@@ -52,17 +52,24 @@ The local API reads environment variables from the shell. Compose loads the root
 
 | Check | Local result |
 | --- | --- |
-| Maven verification | 67 passed, 0 failed, 0 skipped |
+| Maven verification | 68 passed, 0 failed, 0 skipped |
 | Frontend | 3 Vitest tests passed and production build succeeded |
 | Rules only | 195 of 210 synthetic labels correct (92.86%) |
-| 20,000-row ingestion | 4,834 ms in the passing final verification |
-| JaCoCo line coverage | 531/546 overall (97.25%) |
+| Rules plus Qwen 2.5 0.5B | 196 of 210 synthetic labels correct (93.33%) |
+| 20,000-row ingestion | 4,815 ms with the low-memory JVM settings below |
+| JaCoCo line coverage | 557/573 overall (97.21%) |
 | Ingestion | 181/185 (97.84%) |
-| Categorization | 108/112 (96.43%) |
+| Categorization | 134/139 (96.40%) |
 | Anomalies | 82/82 (100%) |
 | Insights | 46/46 (100%) |
 
-A separate run during Docker image extraction and compilation took 12,195 ms and failed the performance assertion. The unchanged test passed after those jobs ended. The margin under five seconds is small on this machine.
+The ingestion benchmark is sensitive to machine load. On this 8 GB Windows machine two follow-up runs took 9,015 and 9,983 ms, failing the five-second assertion. The passing run used the following PowerShell commands in backend, with the application containers stopped and Docker available for Testcontainers. The test and its time limit were unchanged.
+
+```powershell
+$env:JAVA_TOOL_OPTIONS='-XX:ActiveProcessorCount=2 -XX:TieredStopAtLevel=1 -XX:+UseSerialGC -Xmx320m'
+./mvnw.cmd verify
+Remove-Item Env:JAVA_TOOL_OPTIONS
+```
 
 The ingestion timer covers a MockMvc multipart request through parsing, JDBC inserts, rules, anomaly detection and commit with JaCoCo and PostgreSQL 16 in Docker. It excludes registration, input generation, application startup and network transfer. The fixed benchmark uses one date, one normalized merchant and 20,000 distinct references with Ollama disabled. It checks the five-second limit on every run. M3 measured 2,439 ms before categorization and anomaly detection.
 
@@ -74,12 +81,33 @@ The default is off. To enable it locally in Compose, run the following from the 
 
 ```sh
 docker compose --profile llm up -d ollama
-docker compose exec ollama ollama pull llama3.2:1b
+docker compose exec ollama ollama pull qwen2.5:0.5b
 ```
 
-Set CATEGORIZER_LLM_ENABLED=true in .env and run `docker compose --profile llm up -d`. The backend calls http://ollama:11434 inside Compose. Outside Compose use CATEGORIZER_LLM_BASEURL (default http://localhost:11434) and CATEGORIZER_LLM_MODEL (default llama3.2:1b). For the optional real-model evaluation from backend run `./mvnw test -Dgroups=llm -DexcludedGroups=none` with Ollama listening on localhost.
+Set `CATEGORIZER_LLM_ENABLED=true` in .env, set `CATEGORIZER_LLM_MODEL=qwen2.5:0.5b` if upgrading an existing .env, and run `docker compose --profile llm up -d --build`. The backend calls http://ollama:11434 inside Compose. Outside Compose use CATEGORIZER_LLM_BASEURL (default http://localhost:11434) and CATEGORIZER_LLM_MODEL (default qwen2.5:0.5b). For the optional real-model evaluation from backend run `./mvnw test -Dgroups=llm -DexcludedGroups=none` with Ollama listening on localhost.
 
-On this CPU-only machine, the optional evaluation also scored 195/210. Model requests exceeded five seconds, so the result reflects fallback and does not demonstrate a contribution from the model. A simulated valid HTTP prediction passed in the default suite. Enabled uploads completed during both missing-model errors and timeouts.
+When enabled, the API starts a background load without a prompt or transaction data. This startup step allows up to three minutes for Ollama to load the weights. The API stays available. It then warms the fixed prompt with an empty merchant and discards one token. All predictions retain the five-second deadline. Ollama keeps the model in memory for 30 minutes after use. A cold start, long idle period or resource contention can still cause a timeout. Check `docker compose logs ollama` for successful requests. The timeout is per model call, separate from the rules-only ingestion benchmark.
+
+### Qwen 2.5 0.5B checks
+
+The CPU-only Docker runner took 55.83 seconds to load from cold in the background. With the model loaded, four separate synthetic uploads produced these stored results through the real API. Each row was accepted and had `categorySource=LLM` when read back. Ollama logged four successful generation requests.
+
+| Merchant | Returned category | Model request | Whole upload |
+| --- | --- | ---: | ---: |
+| Starbucks | Food & Dining | 4,680 ms | 5,581 ms |
+| City Dentist | Health | 964 ms | 1,043 ms |
+| Taco Bell India | Food & Dining | 796 ms | 941 ms |
+| Local Books Pune | Shopping | 637 ms | 685 ms |
+
+The opt-in test uses a fresh mock cache. It reports valid predictions and durations, and fails if all calls fall back. Confidence is self-reported and should not be treated as a calibrated probability.
+
+| Synthetic evaluation | Correct | Usable model predictions | Five-second timeouts |
+| --- | ---: | ---: | ---: |
+| Rules only | 195/210 | — | — |
+| Rules + Qwen, full Compose stack running | 196/210 | 14/17 | 2 |
+| Rules + Qwen, only Ollama running | 196/210 | 16/17 | 0 |
+
+With only Ollama running, all 17 calls completed in 438–4,844 ms (median 604 ms). One returned no usable category in 594 ms. For this run the model was already loaded and the other SpendLens containers were stopped. Both live runs used the JVM settings above. Compared with rules alone, accuracy rose by one row (0.48 percentage points). The small model frequently guessed Transport. Results can vary and the five-second timeout can still be reached under load.
 
 User corrections take priority over whole-word rules, then cached predictions, then new calls. The only statement field in the prompt is the normalized merchant. A timeout or invalid response leaves the merchant Uncategorized. Calls are sequential with a five-second timeout and a 50-merchant limit per upload, so a slow model can add up to 250 seconds. Retry unmatched rows with the recategorize endpoint. To disable, set the flag to false and recreate the backend. Existing cached results remain available.
 

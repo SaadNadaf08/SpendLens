@@ -21,9 +21,24 @@ class CategorizationEvalTest {
     @Tag("llm")
     void withOllama() throws Exception {
         var ollama = new OllamaLlmCategorizer(System.getProperty("categorizer.llm.baseUrl","http://localhost:11434"),
-                System.getProperty("categorizer.llm.model","llama3.2:1b"));
-        var session = new CategorizationPipeline(mock(CategoryCache.class),ollama,true).new Upload();
+                System.getProperty("categorizer.llm.model","qwen2.5:0.5b"));
+        List<Long> calls = new ArrayList<>();
+        List<Long> predictions = new ArrayList<>();
+        LlmCategorizer measured = merchant -> {
+            long start = System.nanoTime();
+            var result = ollama.predict(merchant);
+            long millis = (System.nanoTime() - start) / 1_000_000;
+            calls.add(millis);
+            if (result.isPresent()) predictions.add(millis);
+            System.out.println("Ollama " + result.map(LlmCategorizer.Prediction::category).orElse("fallback")
+                    + " in " + millis + " ms");
+            return result;
+        };
+        var session = new CategorizationPipeline(mock(CategoryCache.class),measured,true).new Upload();
         evaluate(key -> session.classify(key,null).category());
+        System.out.println("Usable predictions: " + predictions.size() + "/" + calls.size());
+        assertThat(predictions).as("At least one live Ollama prediction is required").isNotEmpty();
+        System.out.println("Slowest usable prediction: " + Collections.max(predictions) + " ms");
     }
 
     void evaluate(Function<String,String> classify) throws Exception {

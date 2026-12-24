@@ -3,6 +3,8 @@ package dev.spendlens.categorization;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Profile;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 import java.net.URI;
 import java.net.http.*;
@@ -31,6 +33,23 @@ public class OllamaLlmCategorizer implements LlmCategorizer {
             "Investments",
             "Fees & Charges",
             "Uncategorized");
+    private static final String PROMPT = """
+            Classify the merchant by what it sells. Choose from: %s. Return JSON only with category and confidence (0 to 1).
+            Merchant: Subway Sandwiches
+            {"category":"Food & Dining","confidence":0.95}
+            Merchant: Zara Clothing
+            {"category":"Shopping","confidence":0.95}
+            Merchant: Delta Airlines
+            {"category":"Travel","confidence":0.95}
+            Merchant: %s
+            """;
+    private static final Map<String,Object> FORMAT = Map.of(
+            "type", "object",
+            "properties", Map.of(
+                    "category", Map.of("type", "string", "enum", CATEGORIES),
+                    "confidence", Map.of("type", "number", "minimum", 0, "maximum", 1)),
+            "required", List.of("category", "confidence"),
+            "additionalProperties", false);
     private final HttpClient client = HttpClient.newHttpClient();
     private final ObjectMapper json = new ObjectMapper();
     private final String url;
@@ -42,15 +61,46 @@ public class OllamaLlmCategorizer implements LlmCategorizer {
         this.model = model;
     }
 
+    private HttpRequest request(String merchant) throws java.io.IOException {
+        var payload = new HashMap<String,Object>();
+        payload.put("model", model);
+        payload.put("stream", false);
+        payload.put("keep_alive", "30m");
+        boolean loadOnly = merchant == null;
+        payload.put("options", Map.of("temperature", 0, "num_ctx", 512,
+                "num_predict", "".equals(merchant) ? 1 : 32, "num_thread", 2));
+        if (!loadOnly) {
+            payload.put("prompt", PROMPT.formatted(String.join(", ", CATEGORIES), merchant));
+            payload.put("format", FORMAT);
+        }
+        return HttpRequest.newBuilder(URI.create(url + "/api/generate"))
+                .timeout(loadOnly ? Duration.ofMinutes(3) : Duration.ofSeconds(5)).header("Content-Type","application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(payload))).build();
+    }
+
+    @EventListener
+    public void preload(ApplicationReadyEvent event) {
+        var environment = event.getApplicationContext().getEnvironment();
+        if (!environment.getProperty("categorizer.llm.enabled", Boolean.class, false)) return;
+        Thread.startVirtualThread(() -> {
+            try {
+                // Without a prompt Ollama loads the weights but generates nothing.
+                var loaded = client.send(request(null), HttpResponse.BodyHandlers.discarding());
+                if (loaded.statusCode() == 200) {
+                    // Warm the fixed prompt with an empty merchant and discard the single output token.
+                    client.send(request(""), HttpResponse.BodyHandlers.discarding());
+                }
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            } catch (java.io.IOException | IllegalArgumentException ignored) {
+                // An unavailable model must never prevent startup.
+            }
+        });
+    }
+
     public Optional<Prediction> predict(String merchant) {
         try {
-            String prompt = "Choose exactly one category from " + CATEGORIES
-                    + ". Return only JSON {\"category\":\"name\",\"confidence\":0.9} with confidence between 0 and 1."
-                    + " Merchant: " + merchant;
-            String payload = json.writeValueAsString(Map.of("prompt",prompt,"model",model,"stream",false,"format","json"));
-            var request = HttpRequest.newBuilder(URI.create(url + "/api/generate"))
-                    .timeout(Duration.ofSeconds(5)).header("Content-Type","application/json")
-                    .POST(HttpRequest.BodyPublishers.ofString(payload)).build();
+            var request = request(merchant);
             var response = client.sendAsync(request,HttpResponse.BodyHandlers.ofString())
                     .orTimeout(5, TimeUnit.SECONDS).join();
             if (response.statusCode() != 200) return Optional.empty();
