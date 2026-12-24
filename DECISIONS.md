@@ -19,3 +19,9 @@
 - The first valid date fixes the format. Slash dates are day-first and two-digit years mean 2000–2099.
 - Direction columns take priority over signs. Zero can be a balance or an unused debit/credit field.
 - Keep full descriptions with case and whitespace normalized in fingerprints to retain reference differences. Merchant keys collapse repeated words as in the Zomato example.
+
+## M3
+
+- Interpret 5 MB as 5 MiB and count valid plus rejected data rows. Require text/csv.
+- Enable PostgreSQL batch rewriting and count rows belonging to the upload because rewritten batches may not return individual update counts.
+- Retain each upload summary for audit. Replays never add transactions. Redact long numeric strings in filenames.

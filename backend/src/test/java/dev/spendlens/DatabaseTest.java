@@ -28,6 +28,24 @@ abstract class DatabaseTest {
 
     @Autowired JdbcTemplate db;
     @Autowired MockMvc mvc;
+    @Autowired com.fasterxml.jackson.databind.ObjectMapper json;
+
+    String register() throws Exception {
+        String body = "{\"email\":\"" + java.util.UUID.randomUUID() + "@example.org\",\"password\":\"test\"}";
+        var response = mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                .post("/api/auth/register").contentType("application/json").content(body)).andReturn().getResponse();
+        return "Bearer " + json.readTree(response.getContentAsString()).get("token").asText();
+    }
+
+    com.fasterxml.jackson.databind.JsonNode upload(String token, String csv) throws Exception {
+        var file = new org.springframework.mock.web.MockMultipartFile("file", "test.csv","text/csv",
+                csv.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        var response = mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                .multipart("/api/uploads").file(file).header("Authorization", token))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk())
+                .andReturn().getResponse();
+        return json.readTree(response.getContentAsByteArray());
+    }
 
 }
 
