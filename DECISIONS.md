@@ -37,3 +37,8 @@
 - Ollama defaults to llama3.2:1b for a small local model. Confidence is a fraction from 0 to 1. Invalid and Uncategorized outputs remain uncached for retry.
 - Use alphabetical order for the 50-merchant budget. Retry only source NONE. Existing cache hits remain usable when remote calls are disabled.
 - Reject corrections on empty merchant keys so unrelated blank merchants cannot all be relabeled.
+
+## M6
+
+- Return months containing transactions in the inclusive range. Apply the same transfer and investment exclusions to all spending breakdowns. Percentages round half up to two decimal places.
+- Require two consecutive qualifying gaps and all amounts within 10% of the merchant median. Round a half-paisa typical payment up and estimate the next date one calendar month after the latest payment.
