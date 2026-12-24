@@ -42,3 +42,9 @@
 
 - Return months containing transactions in the inclusive range. Apply the same transfer and investment exclusions to all spending breakdowns. Percentages round half up to two decimal places.
 - Require two consecutive qualifying gaps and all amounts within 10% of the merchant median. Round a half-paisa typical payment up and estimate the next date one calendar month after the latest payment.
+
+## M7
+
+- Use strictly earlier dates for median baselines because statements do not contain times. Order same-day transactions by creation time then UUID for deterministic duplicate selection. The unique fingerprint index guarantees distinct entries.
+- A first transaction in either direction can trigger the new-merchant rule when prior debits exist. Mark large amounts HIGH and possible duplicates MEDIUM.
+- Allow up to two extra flags in the synthetic six-month regression test.
