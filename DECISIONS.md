@@ -68,3 +68,9 @@
 - Restrict output with a JSON schema and use two CPU threads, a 512-token context, 32 output tokens and zero temperature. Three illustrative merchants outside the labeled fixture guide the response. The confidence is model output, not a calibrated probability.
 - Load weights asynchronously without input before warming the prompt because cancelling a cold request also cancels model loading. Allow up to three minutes for this startup-only load. Warm the fixed prompt only when enabled, with an empty merchant and one discarded token. Keep the model loaded for 30 minutes to reduce repeat startup costs. Warm-up failure is harmless.
 - Report usable prediction counts and timing in the opt-in evaluation. Require a real prediction because the previous rules-only fallback could pass the accuracy threshold by itself.
+
+## Full-stack timeout follow-up
+
+- Limit the Compose backend JVM to a 320 MB heap and two active processors with Serial GC to reduce memory pressure alongside the CPU model.
+- Run the same load and empty-merchant warm-up in the live evaluation as in the API. Measure setup separately. Do not retry or pre-classify any labeled merchant.
+- Surface transport errors in the opt-in test so a timeout cannot silently count as a valid Uncategorized response. Production catches the same errors and continues ingestion. Keep the five-second deadline.

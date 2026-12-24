@@ -84,12 +84,7 @@ public class OllamaLlmCategorizer implements LlmCategorizer {
         if (!environment.getProperty("categorizer.llm.enabled", Boolean.class, false)) return;
         Thread.startVirtualThread(() -> {
             try {
-                // Without a prompt Ollama loads the weights but generates nothing.
-                var loaded = client.send(request(null), HttpResponse.BodyHandlers.discarding());
-                if (loaded.statusCode() == 200) {
-                    // Warm the fixed prompt with an empty merchant and discard the single output token.
-                    client.send(request(""), HttpResponse.BodyHandlers.discarding());
-                }
+                warmUp();
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
             } catch (java.io.IOException | IllegalArgumentException ignored) {
@@ -98,20 +93,34 @@ public class OllamaLlmCategorizer implements LlmCategorizer {
         });
     }
 
+    void warmUp() throws java.io.IOException, InterruptedException {
+        // Load without generating, then prime only the common prefix, never a real merchant.
+        for (String input : new String[]{null, ""}) {
+            var response = client.send(request(input), HttpResponse.BodyHandlers.discarding());
+            if (response.statusCode() / 100 != 2)
+                throw new java.io.IOException("Ollama warm-up returned " + response.statusCode());
+        }
+    }
+
     public Optional<Prediction> predict(String merchant) {
         try {
-            var request = request(merchant);
-            var response = client.sendAsync(request,HttpResponse.BodyHandlers.ofString())
-                    .orTimeout(5, TimeUnit.SECONDS).join();
-            if (response.statusCode() != 200) return Optional.empty();
-            var body = json.readTree(json.readTree(response.body()).path("response").asText());
-            String category = body.path("category").asText();
-            var score = body.path("confidence");
-            if (!CATEGORIES.contains(category) || category.equals("Uncategorized") || !score.isNumber()
-                    || !score.asText().matches("0(?:\\.\\d+)?|1(?:\\.0+)?")) return Optional.empty();
-            return Optional.of(new Prediction(category,score.decimalValue()));
+            return predictChecked(merchant);
         } catch (Exception ignored) {
             return Optional.empty();
         }
+    }
+
+    // Live evaluation must distinguish failed requests from a valid Uncategorized answer.
+    Optional<Prediction> predictChecked(String merchant) throws java.io.IOException {
+        var request = request(merchant);
+        var response = client.sendAsync(request,HttpResponse.BodyHandlers.ofString())
+                .orTimeout(5, TimeUnit.SECONDS).join();
+        if (response.statusCode() != 200) throw new java.io.IOException("Ollama HTTP " + response.statusCode());
+        var body = json.readTree(json.readTree(response.body()).path("response").asText());
+        String category = body.path("category").asText();
+        var score = body.path("confidence");
+        if (!CATEGORIES.contains(category) || category.equals("Uncategorized") || !score.isNumber()
+                || !score.asText().matches("0(?:\\.\\d+)?|1(?:\\.0+)?")) return Optional.empty();
+        return Optional.of(new Prediction(category,score.decimalValue()));
     }
 }

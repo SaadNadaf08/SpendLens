@@ -24,9 +24,16 @@ class CategorizationEvalTest {
                 System.getProperty("categorizer.llm.model","qwen2.5:0.5b"));
         List<Long> calls = new ArrayList<>();
         List<Long> predictions = new ArrayList<>();
+        List<String> failures = new ArrayList<>();
         LlmCategorizer measured = merchant -> {
             long start = System.nanoTime();
-            var result = ollama.predict(merchant);
+            Optional<LlmCategorizer.Prediction> result;
+            try {
+                result = ollama.predictChecked(merchant);
+            } catch (Exception e) {
+                failures.add(e.toString());
+                result = Optional.empty();
+            }
             long millis = (System.nanoTime() - start) / 1_000_000;
             calls.add(millis);
             if (result.isPresent()) predictions.add(millis);
@@ -35,8 +42,16 @@ class CategorizationEvalTest {
             return result;
         };
         var session = new CategorizationPipeline(mock(CategoryCache.class),measured,true).new Upload();
+        long start = System.nanoTime();
+        ollama.warmUp();
+        System.out.println("Warm-up ms: " + (System.nanoTime() - start) / 1_000_000);
         evaluate(key -> session.classify(key,null).category());
         System.out.println("Usable predictions: " + predictions.size() + "/" + calls.size());
+        Collections.sort(calls);
+        System.out.println("Request failures: " + failures.size());
+        System.out.println("Median ms: " + calls.get(calls.size()/2) + ", maximum ms: " + calls.getLast());
+        assertThat(failures).as("Ollama request errors including timeouts").isEmpty();
+        assertThat(calls).allMatch(ms -> ms < 5000);
         assertThat(predictions).as("At least one live Ollama prediction is required").isNotEmpty();
         System.out.println("Slowest usable prediction: " + Collections.max(predictions) + " ms");
     }

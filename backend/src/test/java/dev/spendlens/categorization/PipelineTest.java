@@ -90,5 +90,6 @@ class PipelineTest {
             server.stop(0);
         }
         assertThat(client.predict("OFFLINE")).isEmpty();
+        assertThatThrownBy(() -> client.predictChecked("OFFLINE")).isInstanceOf(Exception.class);
     }
 }

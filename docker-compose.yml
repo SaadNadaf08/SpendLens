@@ -22,6 +22,7 @@ services:
     ports:
       - "127.0.0.1:18081:18081"
     environment:
+      JAVA_TOOL_OPTIONS: "-XX:ActiveProcessorCount=2 -XX:+UseSerialGC -Xmx320m"
       DB_URL: jdbc:postgresql://postgres:5432/spendlens
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}

@@ -55,7 +55,7 @@ The local API reads environment variables from the shell. Compose loads the root
 | Maven verification | 68 passed, 0 failed, 0 skipped |
 | Frontend | 3 Vitest tests passed and production build succeeded |
 | Rules only | 195 of 210 synthetic labels correct (92.86%) |
-| Rules plus Qwen 2.5 0.5B | 196 of 210 synthetic labels correct (93.33%) |
+| Rules plus Qwen 2.5 0.5B | 197 of 210 synthetic labels correct (93.81%) |
 | 20,000-row ingestion | 4,815 ms with the low-memory JVM settings below |
 | JaCoCo line coverage | 557/573 overall (97.21%) |
 | Ingestion | 181/185 (97.84%) |
@@ -99,15 +99,28 @@ The CPU-only Docker runner took 55.83 seconds to load from cold in the backgroun
 | Taco Bell India | Food & Dining | 796 ms | 941 ms |
 | Local Books Pune | Shopping | 637 ms | 685 ms |
 
-The opt-in test uses a fresh mock cache. It reports valid predictions and durations, and fails if all calls fall back. Confidence is self-reported and should not be treated as a calibrated probability.
+### Full-stack evaluation
 
-| Synthetic evaluation | Correct | Usable model predictions | Five-second timeouts |
-| --- | ---: | ---: | ---: |
-| Rules only | 195/210 | — | — |
-| Rules + Qwen, full Compose stack running | 196/210 | 14/17 | 2 |
-| Rules + Qwen, only Ollama running | 196/210 | 16/17 | 0 |
+PostgreSQL, the Spring API, the Vite frontend and Ollama stayed running for both runs. The same 210 synthetic rows were used with a fresh mock cache each time. Rules handled 193 rows. The remaining 17 merchants each received one live request, with no retries. The client measured each call through response validation.
 
-With only Ollama running, all 17 calls completed in 438–4,844 ms (median 604 ms). One returned no usable category in 594 ms. For this run the model was already loaded and the other SpendLens containers were stopped. Both live runs used the JVM settings above. Compared with rules alone, accuracy rose by one row (0.48 percentage points). The small model frequently guessed Transport. Results can vary and the five-second timeout can still be reached under load.
+| Run | Accuracy | Usable predictions | Timeouts | Median | Maximum |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Rules only | 195/210 (92.86%) | — | — | — | — |
+| Previous full stack | 196/210 (93.33%) | 14/17 | 2 | — | — |
+| Updated full stack | 197/210 (93.81%) | 16/17 | 0 | 685 ms | 4,558 ms |
+| Repeat full stack | 197/210 (93.81%) | 16/17 | 0 | 561 ms | 1,004 ms |
+
+All 34 calls finished within the unchanged five-second deadline. Each run had one response without a usable category. Neither had any request errors. Accuracy increased by two correct rows over rules alone. The model often guessed Transport. These measurements describe this machine and fixture. They do not guarantee latency under other loads.
+
+The live test now runs the same model load and fixed-prefix warm-up as the API before the first merchant. This used no statement data and took 1,065 ms and 1,084 ms respectively with Qwen already resident. These setup times are separate from the prediction timings. The test fails on startup errors, any request failure, any measured prediction taking five seconds or more, or zero usable predictions. Production still falls back to Uncategorized on errors.
+
+The Compose API uses a 320 MB JVM heap limit, Serial GC and two active processors to reduce pressure on this 8 GB host. To reproduce the live runs from backend with the enabled stack running, use the following settings in a fresh PowerShell session.
+
+```powershell
+$env:JAVA_TOOL_OPTIONS="-XX:ActiveProcessorCount=2 -XX:TieredStopAtLevel=1 -XX:+UseSerialGC -Xmx320m"
+$env:MAVEN_OPTS="-Xmx160m"
+./mvnw.cmd test -B -ntp "-Dgroups=llm" "-DexcludedGroups=none"
+```
 
 User corrections take priority over whole-word rules, then cached predictions, then new calls. The only statement field in the prompt is the normalized merchant. A timeout or invalid response leaves the merchant Uncategorized. Calls are sequential with a five-second timeout and a 50-merchant limit per upload, so a slow model can add up to 250 seconds. Retry unmatched rows with the recategorize endpoint. To disable, set the flag to false and recreate the backend. Existing cached results remain available.
 
