@@ -23,8 +23,9 @@ public class CategorizationService {
                 order by t.normalized_merchant
                 """, (rs,i) -> new Merchant(rs.getString(1),rs.getString(2)),user,upload);
         Map<CategorizationPipeline.Result,List<String>> groups = new LinkedHashMap<>();
+        var session = pipeline.new Upload();
         for (var merchant : merchants) {
-            var result = pipeline.classify(merchant.key(), merchant.override());
+            var result = session.classify(merchant.key(), merchant.override());
             if (!result.source().equals("NONE"))
                 groups.computeIfAbsent(result, ignored -> new ArrayList<>()).add(merchant.key());
         }

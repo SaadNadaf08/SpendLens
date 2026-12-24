@@ -31,3 +31,9 @@
 - Seed categories in V2 to keep applied V1 immutable. Reserve 17 for Uncategorized.
 - Match whole keywords in file order with charges first. Classify each new merchant once and group updates by result to keep uploads fast.
 - Return transaction arrays, newest first, with zero-based pages of 25 and case-insensitive description search.
+
+## M5
+
+- Ollama defaults to llama3.2:1b for a small local model. Confidence is a fraction from 0 to 1. Invalid and Uncategorized outputs remain uncached for retry.
+- Use alphabetical order for the 50-merchant budget. Retry only source NONE. Existing cache hits remain usable when remote calls are disabled.
+- Reject corrections on empty merchant keys so unrelated blank merchants cannot all be relabeled.

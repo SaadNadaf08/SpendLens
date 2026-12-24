@@ -9,6 +9,7 @@
   <artifactId>spendlens</artifactId>
   <version>1.0.0</version>
   <properties>
+    <excludedGroups>llm</excludedGroups>
     <java.version>21</java.version>
     <testcontainers.version>1.21.4</testcontainers.version>
   </properties>

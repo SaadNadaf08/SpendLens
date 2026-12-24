@@ -19,3 +19,7 @@ M3 MockMvc ingestion of 20,000 generated rows took 2,439 ms locally with Postgre
 GET /api/categories returns category IDs and names. GET /api/transactions accepts optional month (YYYY-MM), categoryId, q, page and size.
 
 The rules evaluation reads sample-data/labeled-transactions.csv. **Replace or extend these synthetic examples with independently hand-labeled, sanitized rows before quoting any accuracy figure.** Use `./mvnw verify -Daccuracy.threshold=0.70` to set the minimum.
+
+PATCH /api/transactions/{id}/category with {"categoryId":3} remembers a merchant correction. POST /api/uploads/{id}/recategorize retries unmatched merchants.
+
+Ollama is optional. Set CATEGORIZER_LLM_ENABLED=true, CATEGORIZER_LLM_BASEURL=http://localhost:11434 and CATEGORIZER_LLM_MODEL=llama3.2:1b with that model available. Only the normalized merchant goes into the fixed prompt. Up to 50 sequential calls can add up to 250 seconds. Run `./mvnw test -Dgroups=llm -DexcludedGroups=none` for the optional live evaluation.
