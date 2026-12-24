@@ -48,3 +48,9 @@
 - Use strictly earlier dates for median baselines because statements do not contain times. Order same-day transactions by creation time then UUID for deterministic duplicate selection. The unique fingerprint index guarantees distinct entries.
 - A first transaction in either direction can trigger the new-merchant rule when prior debits exist. Mark large amounts HIGH and possible duplicates MEDIUM.
 - Allow up to two extra flags in the synthetic six-month regression test.
+
+## M8
+
+- Use host ports 15432 and 18081 because the default PostgreSQL and HTTP ports were unavailable on the development machine.
+- Keep the JWT in session storage. Default the dashboard to the most recent transaction month so historical uploads are visible. Use a file picker and native expandable details.
+- Use React server rendering for Vitest markup assertions and React Testing Library act for the API interaction without adding a DOM emulator.

@@ -27,3 +27,5 @@ Ollama is optional. Set CATEGORIZER_LLM_ENABLED=true, CATEGORIZER_LLM_BASEURL=ht
 Under /api/insights use monthly?from=2025-01&to=2025-06, categories?month=2025-06, top-merchants?month=2025-06&limit=5 and recurring. Spending excludes transfers and investments by default. Add includeTransfers=true to include both.
 
 GET /api/anomalies shows open flags. POST /api/anomalies/{id}/dismiss moves one to the dismissed=true list. Thresholds compare against earlier calendar dates. Same-day rows lack bank timestamps, so the selected duplicate is determined by upload time then transaction ID.
+
+Run `npm ci`, `npm test`, `npm run build` and `npm run dev` in frontend. Open http://localhost:5173. The API uses port 18081 and local Postgres uses 15432. The dashboard opens on your latest transaction month.

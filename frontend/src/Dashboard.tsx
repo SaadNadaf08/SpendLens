@@ -1,0 +1,120 @@
+import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { BarChart, Bar, XAxis, CartesianGrid, ResponsiveContainer, PieChart, Pie, Cell, Tooltip } from 'recharts'
+import { api, currentMonth, money } from './api'
+
+type Month = {month:string, incomePaise:number, spendPaise:number}
+type Category = {category:string, spendPaise:number, percentage:number}
+type Merchant = {merchant:string, spendPaise:number}
+type Recurring = {merchant:string, typicalAmountPaise:number, lastDate:string, nextDueDate:string}
+type Flag = {id:string, merchant:string, type:string, reason:string}
+const colors = ['#08766e','#e59659','#6479ca','#b07db8','#8aad72','#ceb153','#ca697d']
+const titles: Record<string,string> = {
+  LARGE_FOR_CATEGORY:'Unusual amount', POSSIBLE_DUPLICATE:'Possible duplicate', NEW_MERCHANT_LARGE:'Large first payment'
+}
+
+function period(month:string) {
+  const [year,m] = month.split('-').map(Number)
+  return Array.from({length:6},(_,i) => new Date(Date.UTC(year,m-6+i,1)).toISOString().slice(0,7))
+}
+
+export function Dashboard() {
+  const [month,pick] = useState('')
+  useEffect(() => {
+    api<{date:string}[]>('transactions?size=1')
+      .then(rows => pick(rows[0]?.date.slice(0,7) || currentMonth()))
+      .catch(e => setError(e.message))
+  },[])
+  const [months,setMonths] = useState<Month[]>([])
+  const [categories,setCategories] = useState<Category[]>([])
+  const [merchants,setMerchants] = useState<Merchant[]>([])
+  const [recurring,setRecurring] = useState<Recurring[]>([])
+  const [flags,setFlags] = useState<Flag[]>([])
+  const [error,setError] = useState('')
+  useEffect(() => {
+    if (!month) return
+    let active = true
+    const range = period(month)
+    Promise.all([
+      api<Month[]>('insights/monthly?from='+range[0]+'&to='+month),
+      api<Category[]>('insights/categories?month='+month),
+      api<Merchant[]>('insights/top-merchants?month='+month),
+      api<Recurring[]>('insights/recurring'), api<Flag[]>('anomalies')
+    ]).then(([totals,groups,top,due,alerts]) => {
+      if (!active) return
+      setMonths(range.map(m => totals.find(t=>t.month===m) || {month:m, incomePaise:0, spendPaise:0}))
+      setCategories(groups)
+      setMerchants(top)
+      setRecurring(due)
+      setFlags(alerts)
+      setError('')
+    }).catch(e => { if (active) setError(e.message) })
+    return () => {active=false}
+  },[month])
+  const selected = months.at(-1)
+  return <main>
+    <div className="row">
+      <h1>Dashboard</h1>
+      <input type="month" aria-label="Month" value={month} onChange={e=>{if(e.target.value) pick(e.target.value)}}/>
+    </div>
+    {error && <p role="alert">{error}</p>}
+    {selected && !selected.spendPaise && !selected.incomePaise &&
+      <p>No activity for this month. Choose another month or <Link to="/upload">upload a statement</Link>.</p>}
+    <div className="grid">
+      <section>
+        <h2>Income and spending</h2>
+        <div className="counts">
+          <p><i style={{background:colors[0]}}/>Income<b>{money(selected?.incomePaise ?? 0)}</b></p>
+          <p><i style={{background:colors[1]}}/>Spending<b>{money(selected?.spendPaise ?? 0)}</b></p>
+        </div>
+        <ResponsiveContainer width="100%" height={196}>
+          <BarChart data={months}>
+            <CartesianGrid vertical={false} stroke="#e9eeed"/>
+            <XAxis dataKey="month" axisLine={false} tickLine={false} fontSize={12}
+              tickFormatter={m=>new Date(m+'-01').toLocaleDateString('en-IN',{month:'short', timeZone:'UTC'})}/>
+            <Tooltip formatter={value=>money(Number(value))}/>
+            <Bar dataKey="incomePaise" name="Income" fill={colors[0]} radius={[4,4,0,0]}/>
+            <Bar dataKey="spendPaise" name="Spending" fill={colors[1]} radius={[4,4,0,0]}/>
+          </BarChart>
+        </ResponsiveContainer>
+      </section>
+      <section>
+        <h2>Spending by category</h2>
+        {!categories.length ? <p>No spending recorded.</p> : <div className="donut">
+          <PieChart width={180} height={190}>
+            <Pie data={categories} dataKey="spendPaise" nameKey="category" innerRadius={56} outerRadius={84} paddingAngle={2}>
+              {categories.map((c,i)=><Cell key={c.category} fill={colors[i%colors.length]}/>)}
+            </Pie>
+            <Tooltip formatter={v=>money(Number(v))}/>
+          </PieChart>
+          <div>{categories.map((c,i)=><div className="line" key={c.category}>
+            <span><i style={{background:colors[i%colors.length]}}/>{c.category}</span><strong>{c.percentage}%</strong>
+          </div>)}</div>
+        </div>}
+        <small>Spending excludes transfers and investments.</small>
+      </section>
+      <section><h2>Top merchants</h2>
+        {!merchants.length && <p>No merchants for this month.</p>}
+        {merchants.map(m=><div className="line" key={m.merchant}>{m.merchant}<strong>{money(m.spendPaise)}</strong></div>)}
+      </section>
+      <section><h2>Recurring payments</h2>
+        {!recurring.length && <p>No monthly payment patterns found.</p>}
+        {recurring.map(r=><div className="line" key={r.merchant}>
+          <span>{r.merchant}<small>Last {r.lastDate} · Due {r.nextDueDate}</small></span>
+          <strong>{money(r.typicalAmountPaise)}</strong></div>)}
+      </section>
+    </div>
+    <section><h2>Transactions to review</h2>
+      {!flags.length && <p>No open flags.</p>}
+      {flags.map(flag=><div className="line" key={flag.id}>
+        <span>{flag.merchant} · {titles[flag.type]}<small>{flag.reason.replace(/(\d+)(?:\.\d+)? paise/g,(_,n)=>money(Number(n)))}</small></span>
+        <button className="quiet" onClick={async ()=>{
+          try {
+            await api('anomalies/'+flag.id+'/dismiss','POST')
+            setFlags(list=>list.filter(f=>f.id!==flag.id))
+          } catch (err) { setError((err as Error).message) }
+        }}>Dismiss</button>
+      </div>)}
+    </section>
+  </main>
+}
