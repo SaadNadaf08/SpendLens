@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Routes, Route, Link, NavLink, Navigate, useNavigate } from 'react-router-dom'
 import { Dashboard } from './Dashboard'
+import { ThemeToggle } from './ThemeToggle'
 import { Transactions } from './Transactions'
 import { Upload } from './Upload'
 import { api } from './api'
@@ -73,7 +74,7 @@ function PrivatePages() {
 }
 
 createRoot(document.getElementById('root')!).render(<BrowserRouter>
-  <header><Link className="brand" to="/">SpendLens</Link></header>
+  <header><Link className="brand" to="/">SpendLens</Link><ThemeToggle/></header>
   <Routes>
     <Route path="/login" element={<Auth/>}/>
     <Route path="/register" element={<Auth register/>}/>

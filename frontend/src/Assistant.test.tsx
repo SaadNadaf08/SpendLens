@@ -30,6 +30,13 @@ it('handles missing months and avoids advice',()=>{
   expect(answer(data,'spent at random','SPENDING')).toContain('could not match')
   expect(answer(data,'unknown','UNKNOWN')).toContain('Ask about')
 })
+it('starts with a closed, labelled assistant dialog and a keyboard-accessible launcher',()=>{
+  const html=renderToStaticMarkup(<Assistant {...data}/>)
+  expect(html).toContain('aria-haspopup="dialog"')
+  expect(html).toContain('<dialog class="assistant" aria-labelledby="assistant-title"')
+  expect(html).not.toMatch(/<dialog[^>]* open/)
+  expect(html).toContain('aria-label="Close assistant"')
+})
 it('offers short prompts and a bounded input',()=>{
   const html=renderToStaticMarkup(<Assistant {...data}/>)
   expect(html).toContain('Ask SpendLens')

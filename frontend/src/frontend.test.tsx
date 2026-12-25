@@ -3,6 +3,14 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { act } from '@testing-library/react'
 import { money, changeCategory } from './api'
 import { UploadResult } from './Upload'
+import { ThemeToggle } from './ThemeToggle'
+
+it.each([['dark','Light mode'],['light','Dark mode']])('offers the opposite theme from %s', (theme,label)=>{
+  vi.stubGlobal('document',{documentElement:{dataset:{theme}}})
+  try {
+    expect(renderToStaticMarkup(<ThemeToggle/>)).toContain('aria-label="'+label+'"')
+  } finally { vi.unstubAllGlobals() }
+})
 
 describe('statement presentation', () => {
   it('formats integer paise with Indian grouping', () => {

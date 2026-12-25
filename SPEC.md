@@ -156,7 +156,10 @@ All endpoints except register, login and demo sign-in require a JWT. Errors use 
 
 ## 14. Frontend
 
-Keep it plain and clean. Pages:
+Keep it plain and clean. Offer a light/dark mode toggle on every page. Start with the device preference and remember the chosen theme locally. Keep forms, charts, tooltips, tables and keyboard focus legible in both themes.
+Lead the dashboard with charts and insights. Group secondary details in expandable sections with a visible review count. Open Ask SpendLens on demand in a dismissible side dialog, retaining the current month's conversation when closed. Support keyboard use and small screens.
+
+Pages:
 
 - Login and Register.
 - Upload: file picker or drag and drop, then a result summary showing accepted, duplicate and rejected counts, with rejected rows expandable.

@@ -97,6 +97,8 @@ export function Analysis({month,previous,current,prior,days,total,previousTotal}
         </ul>}
       <small>Based on uploaded transactions only. Partial months can affect the comparison.</small>
     </section>
+    <details>
+    <summary>Spending heatmap &amp; monthly comparison</summary>
     <div className="grid analysis">
       <Heatmap key={month} month={month} days={days} peak={peak}/>
       <section>
@@ -113,5 +115,6 @@ export function Analysis({month,previous,current,prior,days,total,previousTotal}
           </table></div>}
       </section>
     </div>
+    </details>
   </>
 }

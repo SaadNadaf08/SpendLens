@@ -15,15 +15,17 @@ The UI uses port 5173, the API uses 18081 and PostgreSQL uses 15432 on the host.
 
 Choose **Explore demo** on login or registration for a read-only tour of 390 synthetic transactions from January through June 2025. Browse months, search transactions and try the assistant. **Exit demo** returns to login. The shared sample uses rules only and cannot be edited.
 
-On any dashboard, use **Ask SpendLens** to ask about spending, income, top merchants, categories, peak days, monthly changes or recurring payments. Questions use the selected month except for recurring payments, which span all statements. Changing months clears the last five exchanges.
+On the dashboard, open **Ask SpendLens** beside the month picker. Ask about spending, income, top merchants, categories, peak days, monthly changes or recurring payments. Questions use the selected month except for recurring payments, which span all statements. Close the panel with Escape or the close button. Reopening it restores the last five exchanges until you change months or leave the dashboard.
 
 With local Ollama enabled, SpendLens sends the question and fixed instructions to the model to identify the topic. Keep personal details out of questions. The dashboard supplies all figures. The source label shows when local rules handle a question, including when Ollama is disabled or misses its five-second deadline.
 
 ## Dashboard analysis
 
+Choose **Dark mode** or **Light mode** in the header. SpendLens remembers the choice on this browser. Expand the rows under the insights for the heatmap and comparison, merchants and recurring payments, or transactions to review.
+
 Select a month to see the spending change, the category with the largest absolute change and the highest spending day. These observations work with Ollama disabled. The comparison uses recorded transactions from the previous calendar month. Incomplete statements can distort changes. New means the previous amount was zero.
 
-Hover over a heatmap date, tap it or move keyboard focus to read its exact total. Darker cells represent higher spending relative to the peak day that month. The authenticated GET /api/insights/daily?month=2025-06 endpoint aggregates eligible debits by date and accepts includeTransfers=true.
+Hover over a heatmap date, tap it or move keyboard focus to read its exact total. The scale runs from lower to higher spending relative to the peak day that month. The authenticated GET /api/insights/daily?month=2025-06 endpoint aggregates eligible debits by date and accepts includeTransfers=true.
 
 ## Architecture
 
@@ -68,10 +70,10 @@ The local API reads environment variables from the shell. Compose loads the root
 | Check | Local result |
 | --- | --- |
 | Maven verification | 79 passed, 0 failed, 0 skipped |
-| Frontend | 12 Vitest tests passed and production build succeeded |
+| Frontend | 15 Vitest tests passed and production build succeeded |
 | Rules only | 195 of 210 synthetic labels correct (92.86%) |
 | Rules plus Qwen 2.5 0.5B | 197 of 210 synthetic labels correct (93.81%) |
-| 20,000-row ingestion | 3,376 ms with the low-memory JVM settings below |
+| 20,000-row ingestion | 3,585 ms with the low-memory JVM settings below |
 | JaCoCo line coverage | 651/671 overall (97.02%) |
 | Ingestion | 184/188 (97.87%) |
 | Categorization | 139/145 (95.86%) |

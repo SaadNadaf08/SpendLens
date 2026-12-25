@@ -28,6 +28,8 @@ it('ranks changes across both months including categories that disappeared',()=>
 })
 it('summarizes the biggest category change and earliest peak on ties',()=>{
   const html = renderToStaticMarkup(<Analysis {...props}/>)
+  expect(html).toContain('<details><summary>Spending heatmap')
+  expect(html.indexOf('Smart financial insights')).toBeLessThan(html.indexOf('<details>'))
   expect(html).toContain('Total spending rose by ₹1.00 (100.0%)')
   expect(html).toContain('Travel spending rose by ₹2.00')
   expect(html).toContain('Highest spending day was 1 February at ₹1.00')

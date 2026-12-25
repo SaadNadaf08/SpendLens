@@ -1,4 +1,4 @@
-import {useState} from 'react'
+import {useEffect,useRef,useState} from 'react'
 import {api,money} from './api'
 import {change, type Day} from './Analysis'
 
@@ -61,10 +61,15 @@ export function answer(data:Context, text:string, topic:string) {
 }
 
 export function Assistant(data:Context) {
+  const panel = useRef<HTMLDialogElement>(null)
+  const history = useRef<HTMLDivElement>(null)
   const [text,setText] = useState('')
   const [turns,setTurns] = useState<Turn[]>([])
   const [busy,setBusy] = useState(false)
   const [error,setError] = useState('')
+  useEffect(()=>{
+    if (history.current) history.current.scrollTop = history.current.scrollHeight
+  },[turns,busy])
   async function ask(value:string) {
     const question = value.trim()
     if (busy || !question) return
@@ -80,9 +85,21 @@ export function Assistant(data:Context) {
       setError('Could not reach SpendLens. Please try again.')
     } finally { setBusy(false) }
   }
-  return <section className="assistant">
-    <h2>Ask SpendLens</h2>
-    <p>Ask about {data.month}. Local AI or rules interpret your question. Figures come from your dashboard.</p>
+  return <>
+    <button className="ask" aria-haspopup="dialog" onClick={()=>panel.current?.showModal()}>
+      <svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round">
+        <path d="M5 3h14a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3H9l-6 4V6a3 3 0 0 1 2-3Z"/><path d="M7 9h11M7 13h7"/>
+      </svg>Ask SpendLens
+    </button>
+    <dialog ref={panel} className="assistant" aria-labelledby="assistant-title"
+      onClick={e=>{if(e.target===panel.current) panel.current?.close()}}>
+    <div className="panel">
+    <div className="row">
+      <h2 id="assistant-title">Ask SpendLens</h2>
+      <button className="quiet" aria-label="Close assistant" onClick={()=>panel.current?.close()}>✕</button>
+    </div>
+    <p>Ask about {new Date(data.month+'-01').toLocaleDateString('en-IN',{month:'long',year:'numeric',timeZone:'UTC'})}. Figures come from your dashboard.</p>
+    <div className="history" ref={history}>
     <div className="suggestions">{examples.map(q=>
       <button key={q} className="quiet" disabled={busy} onClick={()=>ask(q)}>{q}</button>)}</div>
     <div aria-live="polite">
@@ -92,11 +109,14 @@ export function Assistant(data:Context) {
       {busy && <p>Checking your question…</p>}
       {error && <p role="alert">{error}</p>}
     </div>
+    </div>
     <form onSubmit={e=>{e.preventDefault();ask(text)}}>
       <input aria-label="Financial question" placeholder="Which day cost the most?" maxLength={240}
         value={text} disabled={busy} onChange={e=>setText(e.target.value)}/>
       <button disabled={busy || !text.trim()}>Ask</button>
     </form>
     <small>Keep account numbers and personal details out of questions. Changing months clears this chat.</small>
-  </section>
+    </div>
+    </dialog>
+  </>
 }
