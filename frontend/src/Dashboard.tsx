@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { BarChart, Bar, XAxis, CartesianGrid, ResponsiveContainer, PieChart, Pie, Cell, Tooltip } from 'recharts'
 import { api, currentMonth, money } from './api'
+import { Analysis, type Day } from './Analysis'
 
 type Month = {month:string, incomePaise:number, spendPaise:number}
 type Category = {category:string, spendPaise:number, percentage:number}
@@ -13,7 +14,7 @@ const titles: Record<string,string> = {
   LARGE_FOR_CATEGORY:'Unusual amount', POSSIBLE_DUPLICATE:'Possible duplicate', NEW_MERCHANT_LARGE:'Large first payment'
 }
 
-function period(month:string) {
+export function period(month:string) {
   const [year,m] = month.split('-').map(Number)
   return Array.from({length:6},(_,i) => new Date(Date.UTC(year,m-6+i,1)).toISOString().slice(0,7))
 }
@@ -27,6 +28,9 @@ export function Dashboard() {
   },[])
   const [months,setMonths] = useState<Month[]>([])
   const [categories,setCategories] = useState<Category[]>([])
+  const [prior,setPrior] = useState<Category[]>([])
+  const [days,setDays] = useState<Day[]>([])
+  const [totals,setTotals] = useState<Month[]>([])
   const [merchants,setMerchants] = useState<Merchant[]>([])
   const [recurring,setRecurring] = useState<Recurring[]>([])
   const [flags,setFlags] = useState<Flag[]>([])
@@ -39,9 +43,14 @@ export function Dashboard() {
       api<Month[]>('insights/monthly?from='+range[0]+'&to='+month),
       api<Category[]>('insights/categories?month='+month),
       api<Merchant[]>('insights/top-merchants?month='+month),
-      api<Recurring[]>('insights/recurring'), api<Flag[]>('anomalies')
-    ]).then(([totals,groups,top,due,alerts]) => {
+      api<Recurring[]>('insights/recurring'), api<Flag[]>('anomalies'),
+      api<Category[]>('insights/categories?month='+range[4]),
+      api<Day[]>('insights/daily?month='+month)
+    ]).then(([totals,groups,top,due,alerts,previous,daily]) => {
       if (!active) return
+      setTotals(totals)
+      setPrior(previous)
+      setDays(daily)
       setMonths(range.map(m => totals.find(t=>t.month===m) || {month:m, incomePaise:0, spendPaise:0}))
       setCategories(groups)
       setMerchants(top)
@@ -58,8 +67,12 @@ export function Dashboard() {
       <input type="month" aria-label="Month" value={month} onChange={e=>{if(e.target.value) pick(e.target.value)}}/>
     </div>
     {error && <p role="alert">{error}</p>}
-    {selected && !selected.spendPaise && !selected.incomePaise &&
+    {selected?.month !== month ? !error && <p>Loading dashboard…</p> : <>
+    {!totals.some(t=>t.month===month) &&
       <p>No activity for this month. Choose another month or <Link to="/upload">upload a statement</Link>.</p>}
+    <Analysis month={month} previous={months[4].month} current={categories} prior={prior} days={days}
+      total={totals.find(t=>t.month===month)?.spendPaise}
+      previousTotal={totals.find(t=>t.month===months[4].month)?.spendPaise}/>
     <div className="grid">
       <section>
         <h2>Income and spending</h2>
@@ -116,5 +129,6 @@ export function Dashboard() {
         }}>Dismiss</button>
       </div>)}
     </section>
+    </>}
   </main>
 }

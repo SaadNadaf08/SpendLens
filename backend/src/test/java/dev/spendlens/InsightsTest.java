@@ -11,6 +11,31 @@ class InsightsTest extends DatabaseTest {
     }
 
     @Test
+    void dailyTotalsArePrivateAndExact() throws Exception {
+        String token = register();
+        upload(token, """
+                Date,Remarks,Dr,Cr
+                2024-01-31,Uber,100,
+                2024-02-29,Uber,1.01,
+                2024-02-01,Swiggy,0.02,
+                2024-02-29,Uber,0.09,
+                2024-02-29,Transfer,10,
+                2024-02-29,SIP,20,
+                2024-02-29,Salary,,400
+                2024-03-01,Uber,50,
+                """);
+        String url = "daily?month=2024-02";
+        insight(token,url).andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].date").value("2024-02-01"))
+                .andExpect(jsonPath("$[0].spendPaise").value(2))
+                .andExpect(jsonPath("$[1].date").value("2024-02-29"))
+                .andExpect(jsonPath("$[1].spendPaise").value(110));
+        insight(token,url+"&includeTransfers=true").andExpect(jsonPath("$[1].spendPaise").value(3110));
+        insight(register(),url).andExpect(jsonPath("$.length()").value(0));
+        mvc.perform(get("/api/insights/"+url)).andExpect(status().isUnauthorized());
+    }
+
+    @Test
     void sixMonths() throws Exception {
         String token = register();
         upload(token,SyntheticStatementGenerator.sixMonths());

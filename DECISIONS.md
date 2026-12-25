@@ -74,3 +74,9 @@
 - Limit the Compose backend JVM to a 320 MB heap and two active processors with Serial GC to reduce memory pressure alongside the CPU model.
 - Run the same load and empty-merchant warm-up in the live evaluation as in the API. Measure setup separately. Do not retry or pre-classify any labeled merchant.
 - Surface transport errors in the opt-in test so a timeout cannot silently count as a valid Uncategorized response. Production catches the same errors and continues ingestion. Keep the five-second deadline.
+
+## M10 Dashboard analysis
+
+- Reuse the monthly and category API responses and add one user-scoped daily aggregation. Generate observations from recorded values without requiring model calls or extra stored data.
+- Treat absent monthly records as missing so a missing statement cannot trigger a fictitious decrease. Show a comparison for credit-only months. Rank category changes by absolute paise to surface the largest impact.
+- Use Monday-first dates in UTC to avoid browser timezone shifts. Split nonzero calendar cells at 5%, 20% and 50% of peak daily spending to distinguish ordinary purchases from large charges. Use integer arithmetic for percentage rounding.

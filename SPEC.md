@@ -10,7 +10,7 @@ Correctness of money handling and idempotent ingestion matter more than features
 
 ## 2. Scope
 
-In scope (v1): register/login, CSV upload and parsing, idempotent ingestion, categorization (rules, LLM fallback, user feedback), monthly insights, recurring payment detection, rule-based anomaly flags, a React dashboard.
+In scope (v1): register/login, CSV upload and parsing, idempotent ingestion, categorization (rules, LLM fallback, user feedback), monthly insights, smart financial insights, a spending heatmap, month-over-month comparisons, recurring payment detection, rule-based anomaly flags, a React dashboard.
 
 Out of scope. Do not build any of these: PDF parsing, live bank connections or Account Aggregator, payments, budgets and goals, multi-currency, mobile app, admin panel, email or notifications, machine-learning models for anomalies.
 
@@ -103,6 +103,13 @@ Fixed category list (seeded by migration): Food & Dining, Groceries, Transport, 
 - Top merchants by spend for a month.
 - Recurring payments: for each merchant with at least 3 debits, sort by date. It is recurring when at least two consecutive gaps fall between 26 and 35 days and amounts are within 10 percent of the median. Return merchant, typical amount, last date and estimated next due date. Only monthly recurrence in v1.
 
+### 9.1 Dashboard analysis
+
+- Use the selected month and the immediately preceding calendar month. Apply the category spending exclusions. Use recorded data without extrapolating incomplete months.
+- Smart financial insights work without Ollama. Summarize total spending change, the largest category change by absolute paise (alphabetical tie break), and the highest spending day (earliest tie). Omit unavailable observations.
+- Compare total spending and every category in either month. Show both amounts, signed differences and percentage changes rounded half up to one decimal. A zero baseline with spending is "New". Months without transactions are missing. A credit-only month has zero spending.
+- Show every date in a Monday-first heatmap with zero and four increasing intensity levels relative to the monthly peak. Expose exact rupee totals by pointer, touch and keyboard with accessible labels.
+
 ## 10. Anomalies
 
 Deterministic rules only, run on newly inserted transactions after each upload, safe to re-run. Each anomaly stores type, severity (LOW, MEDIUM, HIGH), a human-readable reason that includes the numbers, and a dismissed flag. At most one anomaly per transaction per type.
@@ -131,6 +138,7 @@ All endpoints except register and login require a JWT. Errors use a consistent J
 - `GET /api/transactions?month=YYYY-MM&categoryId=&q=&page=&size=`, `PATCH /api/transactions/{id}/category`.
 - `GET /api/categories`.
 - `GET /api/insights/monthly?from=&to=`, `GET /api/insights/categories?month=`, `GET /api/insights/top-merchants?month=&limit=`, `GET /api/insights/recurring`.
+- `GET /api/insights/daily?month=YYYY-MM` returns ascending `{date, spendPaise}` rows for days with eligible debits. Omitted dates have zero recorded spend. Supports `includeTransfers=true`.
 - `GET /api/anomalies?dismissed=false`, `POST /api/anomalies/{id}/dismiss`.
 
 ## 13. Security
@@ -146,7 +154,7 @@ Keep it plain and clean. Pages:
 
 - Login and Register.
 - Upload: file picker or drag and drop, then a result summary showing accepted, duplicate and rejected counts, with rejected rows expandable.
-- Dashboard: month picker, category donut, monthly income versus spend bars, top merchants, recurring payments list, anomalies list with a dismiss button.
+- Dashboard: month picker, smart financial insights, spending heatmap, month-over-month comparison, category donut, monthly income versus spend bars, top merchants, recurring payments list, anomalies list with a dismiss button.
 - Transactions: table with month, category and text filters, and an inline category change that calls the PATCH endpoint.
 
 All amounts are formatted from paise with the rupee symbol and Indian digit grouping.
@@ -194,6 +202,8 @@ Complete the milestones in order. Do not start the next one until the build is g
 - **M7 Anomalies:** three rules, anomaly endpoints, dismiss. Accept: every injected anomaly detected, unit tests for boundaries pass.
 - **M8 Frontend:** pages from section 14. Accept: `npm test` and `npm run build` pass; manual walkthrough with synthetic data works end to end.
 - **M9 Polish:** README with a mermaid architecture diagram and a results section (ingestion time, categorization accuracy, test counts), Dockerfile, `docker-compose up` runs the whole system, manual smoke checklist.
+
+- **M10 Dashboard analysis** adds section 9.1. Test daily aggregation, exclusions, isolation, month boundaries, missing data, exact changes, ties and calendar layout. Verify all three features in the browser using synthetic statements.
 
 ## 17. Working agreements
 

@@ -59,3 +59,29 @@ code { overflow-wrap:anywhere }
   form,section { padding:18px }
   .counts b { font-size:20px }
 }
+.observations { background:#e6f4ef; border-color:#c7e6db }
+.observations h2 { margin-bottom:10px }
+.observations ul { display:grid; grid-template-columns:repeat(3,1fr); gap:18px; list-style:none; padding:0; margin:0 0 12px }
+.observations li { border-left:3px solid #25857a; padding-left:12px; font-weight:600 }
+.calendar { display:grid; grid-template-columns:repeat(7,1fr); gap:6px; text-align:center; margin-bottom:16px }
+.calendar span,.scale { color:#506666; font-size:13px }
+.calendar button { padding:10px 0; font-size:14px }
+[data-level="0"] { background:#f0f3f3; color:#526668 }
+[data-level="1"] { background:#d3efe6; color:#184740 }
+[data-level="2"] { background:#8bd6bd; color:#123832 }
+[data-level="3"] { background:#238272; color:white }
+[data-level="4"] { background:#07574e; color:white }
+.calendar button:hover,.calendar button[aria-pressed=true] { outline:2px solid #133435; outline-offset:1px }
+.calendar button:focus-visible { outline:3px solid #994b13 }
+.scale { display:flex; gap:4px; align-items:center }
+.scale i { margin:0; border-radius:2px }
+.analysis .line { flex-wrap:wrap }
+.comparison { overflow:auto }
+.comparison td,.comparison th { text-align:right; padding:8px 5px; font-size:14px }
+.comparison :is(td,th):first-child { text-align:left; white-space:normal }
+.comparison tbody tr:first-child { font-weight:700 }
+.comparison small { color:inherit; margin:0 }
+.rise { color:#a34324 }
+@media(max-width:1000px) {
+  .observations ul,.grid.analysis { grid-template-columns:1fr }
+}

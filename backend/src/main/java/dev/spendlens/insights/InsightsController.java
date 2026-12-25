@@ -40,6 +40,17 @@ class InsightsController {
                 includeTransfers,CurrentUser.id(),from.atDay(1),to.atEndOfMonth());
     }
 
+    record Day(LocalDate date, long spendPaise) {}
+
+    @GetMapping("/daily")
+    List<Day> daily(@RequestParam YearMonth month,
+                    @RequestParam(defaultValue="false") boolean includeTransfers) {
+        return db.query("select txn_date,sum(amount_paise) " + SPENDING
+                        + " group by txn_date order by txn_date",
+                (rs,i) -> new Day(rs.getObject(1, LocalDate.class), rs.getLong(2)),
+                CurrentUser.id(),month.atDay(1),month.atEndOfMonth(),includeTransfers);
+    }
+
     @GetMapping("/categories")
     List<Category> categories(@RequestParam YearMonth month,
                               @RequestParam(defaultValue="false") boolean includeTransfers) {

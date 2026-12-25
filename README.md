@@ -11,6 +11,12 @@ Import a bank statement CSV to review monthly income and spending, correct merch
 
 The UI uses port 5173, the API uses 18081 and PostgreSQL uses 15432 on the host. Ports bind to loopback. CORS allows only FRONTEND_ORIGIN. Tokens expire in one hour.
 
+## Dashboard analysis
+
+Select a month to see the spending change, the category with the largest absolute change and the highest spending day. These observations work with Ollama disabled. The comparison uses recorded transactions from the previous calendar month. Incomplete statements can distort changes. New means the previous amount was zero.
+
+Hover over a heatmap date, tap it or move keyboard focus to read its exact total. Darker cells represent higher spending relative to the peak day that month. The authenticated GET /api/insights/daily?month=2025-06 endpoint aggregates eligible debits by date and accepts includeTransfers=true.
+
 ## Architecture
 
 ```mermaid
@@ -52,16 +58,16 @@ The local API reads environment variables from the shell. Compose loads the root
 
 | Check | Local result |
 | --- | --- |
-| Maven verification | 68 passed, 0 failed, 0 skipped |
-| Frontend | 3 Vitest tests passed and production build succeeded |
+| Maven verification | 69 passed, 0 failed, 0 skipped |
+| Frontend | 9 Vitest tests passed and production build succeeded |
 | Rules only | 195 of 210 synthetic labels correct (92.86%) |
 | Rules plus Qwen 2.5 0.5B | 197 of 210 synthetic labels correct (93.81%) |
-| 20,000-row ingestion | 4,815 ms with the low-memory JVM settings below |
-| JaCoCo line coverage | 557/573 overall (97.21%) |
+| 20,000-row ingestion | 4,555 ms with the low-memory JVM settings below |
+| JaCoCo line coverage | 564/581 overall (97.07%) |
 | Ingestion | 181/185 (97.84%) |
-| Categorization | 134/139 (96.40%) |
+| Categorization | 137/143 (95.80%) |
 | Anomalies | 82/82 (100%) |
-| Insights | 46/46 (100%) |
+| Insights | 50/50 (100%) |
 
 The ingestion benchmark is sensitive to machine load. On this 8 GB Windows machine two follow-up runs took 9,015 and 9,983 ms, failing the five-second assertion. The passing run used the following PowerShell commands in backend, with the application containers stopped and Docker available for Testcontainers. The test and its time limit were unchanged.
 
@@ -148,6 +154,7 @@ Spending excludes Transfers and Investments by default. Append `includeTransfers
 - [ ] Upload six-months.csv. Expect 390 accepted, 0 duplicates and 3 rejected. Expand the reasons for rows 392–394.
 - [ ] Repeat the upload. Expect 0 accepted, 390 duplicates and 3 rejected.
 - [ ] Open June 2025. Check ₹80,000.00 income and ₹32,265.30 spending, the category donut, six monthly bars, top merchants and three recurring payments.
+- [ ] Compare June with May. Expect a ₹7,282.18 increase (29.1%) and ₹6,238.76 on June 28. Check February has 28 dates and January shows December data is missing.
 - [ ] Find the Swiggy duplicate, Uber spike and large New Outlet payment. Dismiss a flag and reload. The initial rent payment may also be flagged.
 - [ ] Search for New Outlet in Transactions, change it to Shopping and check the June dashboard. Confirm a second account has no access.
 - [ ] With Ollama enabled, try a new unknown merchant. Check categorySource in the transactions response. With Ollama unavailable verify the upload still completes.
