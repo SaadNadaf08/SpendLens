@@ -11,6 +11,14 @@ Import a bank statement CSV to review monthly income and spending, correct merch
 
 The UI uses port 5173, the API uses 18081 and PostgreSQL uses 15432 on the host. Ports bind to loopback. CORS allows only FRONTEND_ORIGIN. Tokens expire in one hour.
 
+## Demo and financial assistant
+
+Choose **Explore demo** on login or registration for a read-only tour of 390 synthetic transactions from January through June 2025. Browse months, search transactions and try the assistant. **Exit demo** returns to login. The shared sample uses rules only and cannot be edited.
+
+On any dashboard, use **Ask SpendLens** to ask about spending, income, top merchants, categories, peak days, monthly changes or recurring payments. Questions use the selected month except for recurring payments, which span all statements. Changing months clears the last five exchanges.
+
+With local Ollama enabled, SpendLens sends the question and fixed instructions to the model to identify the topic. Keep personal details out of questions. The dashboard supplies all figures. The source label shows when local rules handle a question, including when Ollama is disabled or misses its five-second deadline.
+
 ## Dashboard analysis
 
 Select a month to see the spending change, the category with the largest absolute change and the highest spending day. These observations work with Ollama disabled. The comparison uses recorded transactions from the previous calendar month. Incomplete statements can distort changes. New means the previous amount was zero.
@@ -29,6 +37,7 @@ flowchart TD
   Batch --> DB
   Batch -->|New rows| Categorize[Overrides, rules, cache, optional model]
   Categorize -. Normalized merchant only .-> Ollama[Ollama]
+  API -. Assistant question only .-> Ollama
   Categorize --> Detect[Anomaly rules]
   Detect --> DB
   API --> Read[Transactions, insights and recurring payments]
@@ -50,7 +59,7 @@ Use Java 21, Node 22 and a running Docker engine. Run commands from the specifie
 | frontend | `npm test` | Vitest |
 | frontend | `npm run build` | Type check and build |
 | frontend | `npm run dev` | Development server |
-| backend | `java src/test/java/dev/spendlens/SyntheticStatementGenerator.java` | Regenerate the six-month fixture |
+| backend | `java src/main/java/dev/spendlens/SyntheticStatementGenerator.java` | Regenerate the six-month fixture |
 
 The local API reads environment variables from the shell. Compose loads the root .env. Stop the corresponding Compose services before using development servers on the same ports. GitHub Actions runs backend verification and frontend tests and build.
 
@@ -58,18 +67,18 @@ The local API reads environment variables from the shell. Compose loads the root
 
 | Check | Local result |
 | --- | --- |
-| Maven verification | 69 passed, 0 failed, 0 skipped |
-| Frontend | 9 Vitest tests passed and production build succeeded |
+| Maven verification | 79 passed, 0 failed, 0 skipped |
+| Frontend | 12 Vitest tests passed and production build succeeded |
 | Rules only | 195 of 210 synthetic labels correct (92.86%) |
 | Rules plus Qwen 2.5 0.5B | 197 of 210 synthetic labels correct (93.81%) |
-| 20,000-row ingestion | 4,555 ms with the low-memory JVM settings below |
-| JaCoCo line coverage | 564/581 overall (97.07%) |
-| Ingestion | 181/185 (97.84%) |
-| Categorization | 137/143 (95.80%) |
+| 20,000-row ingestion | 3,376 ms with the low-memory JVM settings below |
+| JaCoCo line coverage | 651/671 overall (97.02%) |
+| Ingestion | 184/188 (97.87%) |
+| Categorization | 139/145 (95.86%) |
 | Anomalies | 82/82 (100%) |
 | Insights | 50/50 (100%) |
 
-The ingestion benchmark is sensitive to machine load. On this 8 GB Windows machine two follow-up runs took 9,015 and 9,983 ms, failing the five-second assertion. The passing run used the following PowerShell commands in backend, with the application containers stopped and Docker available for Testcontainers. The test and its time limit were unchanged.
+The ingestion benchmark is sensitive to machine load. On this 8 GB Windows machine two earlier runs took 9,015 and 9,983 ms, failing the five-second assertion. The following PowerShell settings in backend reduce memory use. Keep Docker available for Testcontainers. The test and its time limit were unchanged.
 
 ```powershell
 $env:JAVA_TOOL_OPTIONS='-XX:ActiveProcessorCount=2 -XX:TieredStopAtLevel=1 -XX:+UseSerialGC -Xmx320m'

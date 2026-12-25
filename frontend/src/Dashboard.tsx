@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { BarChart, Bar, XAxis, CartesianGrid, ResponsiveContainer, PieChart, Pie, Cell, Tooltip } from 'recharts'
 import { api, currentMonth, money } from './api'
+import { Assistant } from './Assistant'
 import { Analysis, type Day } from './Analysis'
 
 type Month = {month:string, incomePaise:number, spendPaise:number}
@@ -19,7 +20,7 @@ export function period(month:string) {
   return Array.from({length:6},(_,i) => new Date(Date.UTC(year,m-6+i,1)).toISOString().slice(0,7))
 }
 
-export function Dashboard() {
+export function Dashboard({demo}:{demo:boolean}) {
   const [month,pick] = useState('')
   useEffect(() => {
     api<{date:string}[]>('transactions?size=1')
@@ -27,6 +28,7 @@ export function Dashboard() {
       .catch(e => setError(e.message))
   },[])
   const [months,setMonths] = useState<Month[]>([])
+  const [categoryNames,setCategoryNames] = useState<string[]>([])
   const [categories,setCategories] = useState<Category[]>([])
   const [prior,setPrior] = useState<Category[]>([])
   const [days,setDays] = useState<Day[]>([])
@@ -45,9 +47,11 @@ export function Dashboard() {
       api<Merchant[]>('insights/top-merchants?month='+month),
       api<Recurring[]>('insights/recurring'), api<Flag[]>('anomalies'),
       api<Category[]>('insights/categories?month='+range[4]),
-      api<Day[]>('insights/daily?month='+month)
-    ]).then(([totals,groups,top,due,alerts,previous,daily]) => {
+      api<Day[]>('insights/daily?month='+month),
+      api<{name:string}[]>('categories')
+    ]).then(([totals,groups,top,due,alerts,previous,daily,names]) => {
       if (!active) return
+      setCategoryNames(names.map(c=>c.name))
       setTotals(totals)
       setPrior(previous)
       setDays(daily)
@@ -69,7 +73,10 @@ export function Dashboard() {
     {error && <p role="alert">{error}</p>}
     {selected?.month !== month ? !error && <p>Loading dashboard…</p> : <>
     {!totals.some(t=>t.month===month) &&
-      <p>No activity for this month. Choose another month or <Link to="/upload">upload a statement</Link>.</p>}
+      <p>No activity for this month. Choose another month{!demo && <> or <Link to="/upload">upload a statement</Link></>}.</p>}
+    <Assistant categoryNames={categoryNames} key={month} month={month} selected={totals.find(t=>t.month===month)}
+      previous={totals.find(t=>t.month===months[4].month)} categories={categories}
+      merchants={merchants} recurring={recurring} days={days}/>
     <Analysis month={month} previous={months[4].month} current={categories} prior={prior} days={days}
       total={totals.find(t=>t.month===month)?.spendPaise}
       previousTotal={totals.find(t=>t.month===months[4].month)?.spendPaise}/>
@@ -121,12 +128,12 @@ export function Dashboard() {
       {!flags.length && <p>No open flags.</p>}
       {flags.map(flag=><div className="line" key={flag.id}>
         <span>{flag.merchant} · {titles[flag.type]}<small>{flag.reason.replace(/(\d+)(?:\.\d+)? paise/g,(_,n)=>money(Number(n)))}</small></span>
-        <button className="quiet" onClick={async ()=>{
+        {!demo && <button className="quiet" onClick={async ()=>{
           try {
             await api('anomalies/'+flag.id+'/dismiss','POST')
             setFlags(list=>list.filter(f=>f.id!==flag.id))
           } catch (err) { setError((err as Error).message) }
-        }}>Dismiss</button>
+        }}>Dismiss</button>}
       </div>)}
     </section>
     </>}

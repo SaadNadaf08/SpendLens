@@ -15,6 +15,10 @@ public class CategorizationService {
     }
 
     public void categorize(UUID user, UUID upload) {
+        categorize(user, upload, false);
+    }
+
+    public void categorize(UUID user, UUID upload, boolean rulesOnly) {
         var merchants = db.query("""
                 select distinct t.normalized_merchant, c.name
                 from transactions t left join merchant_overrides o using(user_id,normalized_merchant)
@@ -25,7 +29,7 @@ public class CategorizationService {
         Map<CategorizationPipeline.Result,List<String>> groups = new LinkedHashMap<>();
         var session = pipeline.new Upload();
         for (var merchant : merchants) {
-            var result = session.classify(merchant.key(), merchant.override());
+            var result = rulesOnly ? pipeline.rulesOnly(merchant.key()) : session.classify(merchant.key(), merchant.override());
             if (!result.source().equals("NONE"))
                 groups.computeIfAbsent(result, ignored -> new ArrayList<>()).add(merchant.key());
         }

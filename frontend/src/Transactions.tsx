@@ -4,7 +4,7 @@ import { api, money, changeCategory } from './api'
 type Transaction = {id:string, date:string, description:string, categoryId:number, amountPaise:number, direction:string}
 type Category = {id:number, name:string}
 
-export function Transactions() {
+export function Transactions({demo}:{demo:boolean}) {
   const [categories,setCategories] = useState<Category[]>([])
   const [rows,setRows] = useState<Transaction[]>([])
   const [month,setMonth] = useState('')
@@ -36,13 +36,13 @@ export function Transactions() {
       </select>
       <input type="search" aria-label="Search" placeholder="Search descriptions" value={q} onChange={e => setQ(e.target.value)}/>
     </div>
-    <p>Changing a category updates all past and future transactions for that merchant.</p>
+    {!demo && <p>Changing a category updates all past and future transactions for that merchant.</p>}
     {error && <p role="alert">{error}</p>}
     <section className="table"><table>
       <thead><tr><th>Date</th><th>Description</th><th>Category</th><th>Amount</th></tr></thead>
       <tbody>{rows.map(row => <tr key={row.id}>
         <td>{row.date}</td><td>{row.description}</td>
-        <td><select aria-label={'Category for ' + row.description} value={row.categoryId}
+        <td><select disabled={demo} aria-label={'Category for ' + row.description} value={row.categoryId}
           onChange={async e => {
             try {
               await changeCategory(row.id,Number(e.target.value))

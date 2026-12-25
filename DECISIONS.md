@@ -80,3 +80,9 @@
 - Reuse the monthly and category API responses and add one user-scoped daily aggregation. Generate observations from recorded values without requiring model calls or extra stored data.
 - Treat absent monthly records as missing so a missing statement cannot trigger a fictitious decrease. Show a comparison for credit-only months. Rank category changes by absolute paise to surface the largest impact.
 - Use Monday-first dates in UTC to avoid browser timezone shifts. Split nonzero calendar cells at 5%, 20% and 50% of peak daily spending to distinguish ordinary purchases from large charges. Use integer arithmetic for percentage rounding.
+
+## M11 Assistant and demo
+
+- Use one reserved synthetic identity with no login credentials. Insert it and generate the statement in one transaction, using the primary key to serialize first visits. Use rules only for repeatability. Permit read requests and assistant questions, and deny all other demo writes.
+- Use Ollama for constrained intent classification and build answers from the dashboard already in memory so no model can invent balances or query another account. Limit model destinations to loopback and the Compose Ollama service. Keep the last five turns in page memory with no conversational context sent back.
+- Use the existing model configuration and timeout. Match explicit financial terms locally when the model is unavailable or disagrees. Interpret the selected calendar month as the scope, with recurring payments covering all months.

@@ -10,7 +10,7 @@ Correctness of money handling and idempotent ingestion matter more than features
 
 ## 2. Scope
 
-In scope (v1): register/login, CSV upload and parsing, idempotent ingestion, categorization (rules, LLM fallback, user feedback), monthly insights, smart financial insights, a spending heatmap, month-over-month comparisons, recurring payment detection, rule-based anomaly flags, a React dashboard.
+In scope (v1): register/login, CSV upload and parsing, idempotent ingestion, categorization (rules, LLM fallback, user feedback), monthly insights, smart financial insights, a spending heatmap, month-over-month comparisons, recurring payment detection, rule-based anomaly flags, a React dashboard, a local financial assistant and read-only demo mode.
 
 Out of scope. Do not build any of these: PDF parsing, live bank connections or Account Aggregator, payments, budgets and goals, multi-currency, mobile app, admin panel, email or notifications, machine-learning models for anomalies.
 
@@ -110,6 +110,12 @@ Fixed category list (seeded by migration): Food & Dining, Groceries, Transport, 
 - Compare total spending and every category in either month. Show both amounts, signed differences and percentage changes rounded half up to one decimal. A zero baseline with spending is "New". Months without transactions are missing. A credit-only month has zero spending.
 - Show every date in a Monday-first heatmap with zero and four increasing intensity levels relative to the monthly peak. Expose exact rupee totals by pointer, touch and keyboard with accessible labels.
 
+### 9.2 Local financial assistant and demo
+
+- The dashboard accepts a short natural-language question about the selected month, with suggested questions and a visible answer source. Support spending, income, leading category or merchant, named category spending, highest spending day, monthly change and recurring payments across history. Explain missing data and unsupported topics. No advice, forecasts or write actions.
+- POST /api/assistant requires a JWT and accepts {question} up to 240 characters. Return {topic, source}. Local Ollama classifies the question into an allowlisted topic in five seconds using the existing model configuration. Send only the question and fixed instructions, never statement records or identity. Never persist questions. Use deterministic matching when disabled, invalid or unavailable. Compute amounts from authenticated dashboard data in integer paise. Clear chat on month change.
+- Public POST /api/auth/demo issues a normal one-hour JWT for a dedicated shared read-only synthetic user. Seed the fixed six-month fixture once, independently of Ollama. Allow dashboard and transaction reads plus assistant questions. Block uploads, category changes, recategorization and dismissals server-side. Offer demo entry on login and registration, a persistent demo label and an exit action.
+
 ## 10. Anomalies
 
 Deterministic rules only, run on newly inserted transactions after each upload, safe to re-run. Each anomaly stores type, severity (LOW, MEDIUM, HIGH), a human-readable reason that includes the numbers, and a dismissed flag. At most one anomaly per transaction per type.
@@ -131,7 +137,7 @@ Deterministic rules only, run on newly inserted transactions after each upload, 
 
 ## 12. API
 
-All endpoints except register and login require a JWT. Errors use a consistent JSON body `{error, message}`.
+All endpoints except register, login and demo sign-in require a JWT. Errors use a consistent JSON body `{error, message}`.
 
 - `POST /api/auth/register`, `POST /api/auth/login` return a token.
 - `POST /api/uploads` (multipart), `GET /api/uploads`, `GET /api/uploads/{id}`, `POST /api/uploads/{id}/recategorize`.
@@ -204,6 +210,8 @@ Complete the milestones in order. Do not start the next one until the build is g
 - **M9 Polish:** README with a mermaid architecture diagram and a results section (ingestion time, categorization accuracy, test counts), Dockerfile, `docker-compose up` runs the whole system, manual smoke checklist.
 
 - **M10 Dashboard analysis** adds section 9.1. Test daily aggregation, exclusions, isolation, month boundaries, missing data, exact changes, ties and calendar layout. Verify all three features in the browser using synthetic statements.
+
+- **M11 Assistant and demo** implements section 9.2. Test authentication, read isolation, blocked writes, repeatable seed, validated model responses, fallback and exact answers. Walk through demo and assistant with Compose.
 
 ## 17. Working agreements
 

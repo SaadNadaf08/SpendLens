@@ -33,7 +33,7 @@ class Security {
         return http.csrf(c -> c.disable())
                 .cors(c -> c.configurationSource(request -> cors))
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .authorizeHttpRequests(a -> a.requestMatchers("/api/auth/register", "/api/auth/login").permitAll()
+                .authorizeHttpRequests(a -> a.requestMatchers("/api/auth/register", "/api/auth/login", "/api/auth/demo").permitAll()
                         .anyRequest().authenticated())
                 .exceptionHandling(e -> e.authenticationEntryPoint((req, res, cause) -> {
                     res.setStatus(401);
@@ -56,6 +56,13 @@ class Security {
             String header = request.getHeader("Authorization");
             if (header != null && header.startsWith("Bearer ")) {
                 var user = tokens.verify(header.substring(7));
+                if (DemoController.ID.equals(user) && !"GET".equals(request.getMethod())
+                        && !"/api/assistant".equals(request.getRequestURI())) {
+                    response.setStatus(403);
+                    response.setContentType("application/json");
+                    response.getWriter().write("{\"error\":\"FORBIDDEN\",\"message\":\"Demo is read-only\"}");
+                    return;
+                }
                 if (user != null) SecurityContextHolder.getContext().setAuthentication(
                         new UsernamePasswordAuthenticationToken(user, null, List.of()));
             }

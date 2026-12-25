@@ -31,7 +31,16 @@ public class UploadService {
 
     @Transactional
     public Summary ingest(String filename, byte[] data) {
-        UUID user = CurrentUser.id();
+        return get(store(CurrentUser.id(), filename, data, false));
+    }
+
+    @Transactional
+    public void seedDemo(UUID user) {
+        store(user, "six-months.csv", dev.spendlens.SyntheticStatementGenerator.sixMonths()
+                .getBytes(StandardCharsets.UTF_8), true);
+    }
+
+    private UUID store(UUID user, String filename, byte[] data, boolean demo) {
         UUID upload = UUID.randomUUID();
         CsvParser.Result file;
         try {
@@ -56,10 +65,10 @@ public class UploadService {
         db.update("update uploads set accepted_count=?,duplicate_count=?,rejected_count=? where id=? and user_id=?",
                 accepted, file.rows().size()-accepted, file.rejected().size(), upload, user);
         if (accepted > 0) {
-            categories.categorize(user, upload);
+            categories.categorize(user, upload, demo);
             anomalies.detect(user, upload);
         }
-        return get(upload);
+        return upload;
     }
 
     private void insert(UUID user, UUID upload, List<CsvParser.Row> rows) {
